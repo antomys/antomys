@@ -1,0 +1,4 @@
+# Demo builds are produced by CI (.github/workflows/pages.yml, demos job); only shared assets are committed.
+/*
+!/.gitignore
+!/_shared/

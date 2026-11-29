@@ -1,0 +1,181 @@
+{
+  "$comment": "Runnability decisions for every public antomys repository. Read by demos-src/build-all.mjs, which builds the demos and writes site/data/runtimes.json. Kinds: wasm-console | web-demo | notebook | pyodide | codespaces | none.",
+  "repositories": {
+    "antomys": {
+      "kind": "none",
+      "notRunnableReason": "This repository is the static index you are browsing; its demos are the other repositories."
+    },
+    "Backend-Test": {
+      "kind": "codespaces",
+      "instructions": "An ASP.NET Core (.NET 10) CRUD API with SQLite. In a codespace run `dotnet run --project src/BackendTest.Host`, open the forwarded port and browse the Scalar API reference; `dotnet test` runs the integration tests."
+    },
+    "BackendCommunicationPatterns.NET": {
+      "kind": "codespaces",
+      "instructions": "Each folder pairs a server with a client (HTTP, gRPC, WebSocket, SSE, SignalR, long polling, webhooks). Start a server with `dotnet run --project <Pattern>/<Server>` and its client in a second terminal. The message-broker sample also needs RabbitMQ: `docker run -d -p 5672:5672 rabbitmq:3`."
+    },
+    "Cifar-mod": {
+      "kind": "codespaces",
+      "instructions": "PyTorch training scripts, too heavy for the browser. In a codespace run `pip install torch torchvision numpy matplotlib pillow` and `python cifar32.py` (CPU training takes a while; the saved results are in results.md)."
+    },
+    "ClickHouse.Serializer.Repro": {
+      "kind": "codespaces",
+      "instructions": "A small Java 17 program that serialises two JSON samples with the ClickHouse Flink connector. In a codespace run `./gradlew run` and compare the generated .bin files with the committed ones."
+    },
+    "Coding.Protection.Problems": {
+      "kind": "wasm-console",
+      "engine": "dotnet",
+      "defaultProgram": "Bloom.Filter",
+      "instructions": "Pick an algorithm (Bloom filter, Lamport authentication, Diffie-Hellman, atomic swap). Answer the prompts in the terminal; use the arrow keys and Enter (or the key buttons) in selection menus."
+    },
+    "Compression-Algorithms": {
+      "kind": "codespaces",
+      "instructions": "BWT, LZW and Huffman implementations with file-based demo programs and an ASP.NET compression API. In a codespace run `dotnet run --project src/main/Lzw.DemoWithBwt -- -c <input> <output>` to compress a file, or `dotnet run --project src/main/BackCompression` and open Swagger. The demos need command-line arguments and real files, so there is no browser version."
+    },
+    "csharp-design-patterns": {
+      "kind": "none",
+      "notRunnableReason": "The default branch only holds a README; each design pattern lives in its own branch. Browse the branches on GitHub."
+    },
+    "CuriousBenchmarks": {
+      "kind": "web-demo",
+      "externalUrl": "https://antomys.github.io/CuriousBenchmarks/",
+      "instructions": "The repository publishes an interactive benchmark dashboard built from its BenchmarkDotNet results. Filter suites and compare implementations; open it full screen for more room. Running the benchmarks themselves needs a real machine (Codespaces works)."
+    },
+    "Dafny.Verification": {
+      "kind": "wasm-console",
+      "engine": "dotnet",
+      "instructions": "Runs the honey-yield prediction console program with randomly generated bees and fields; press Restart for a new random hive. The Dafny models are verified separately and do not run here."
+    },
+    "dsh-coding-subscription-oauth": {
+      "kind": "codespaces",
+      "instructions": "A TypeScript plugin for DeepSeek Harness. In a codespace run `corepack enable && pnpm install && pnpm test`. Using it for real requires DSH and your own subscription sign-ins, so it cannot run on this page."
+    },
+    "Face_Recognition": {
+      "kind": "notebook",
+      "notebooks": [
+        "FaceRecognition.ipynb"
+      ],
+      "instructions": "Read the pre-rendered notebook with its saved outputs, or open it in Google Colab to run face detection and classification yourself (Colab provides the GPU and packages)."
+    },
+    "flink-connector-clickhouse": {
+      "kind": "none",
+      "notRunnableReason": "A library (Apache Flink connector fork) with no standalone program. Build or test it in Codespaces with `mvn -q -DskipTests package`."
+    },
+    "FSharpFromTheGround": {
+      "kind": "wasm-console",
+      "engine": "dotnet",
+      "instructions": "Each lesson of the course is a small F# console program. Pick one; lessons that read a data file get it as a command-line argument (edit the Arguments field and press Enter to change it). A few lessons ask for input in the terminal.",
+      "programArgs": {
+        "CollectionFunctions": [
+          "StudentScores.txt"
+        ],
+        "CollectionFunctions2": [
+          "StudentScores.txt"
+        ],
+        "CollectionFunctionsAe": [
+          "StudentScoresAE.txt"
+        ],
+        "CollectionFunctionsNa": [
+          "StudentScoresNA.txt"
+        ],
+        "HandlingExceptions": [
+          "StudentScoresAEFaulty.txt"
+        ],
+        "IfThenElse": [
+          "Ihor"
+        ],
+        "LoopsIteration": [
+          "Ann",
+          "Bob",
+          "Chris"
+        ],
+        "Lookups": [
+          "StudentScoresSchool.txt",
+          "SchoolCodes.txt"
+        ]
+      }
+    },
+    "GlossaryOfTerms": {
+      "kind": "notebook",
+      "notebooks": [
+        "DistEdu.Lab4/text-classification-svm-explained.ipynb"
+      ],
+      "instructions": "Read the text-classification notebook with its saved outputs or open it in Colab. The C# indexing labs read a folder of FB2 books and run best in Codespaces (`dotnet run --project DistEdu.Host`)."
+    },
+    "interviews": {
+      "kind": "none",
+      "notRunnableReason": "A fork of an interview-preparation collection: Java solution classes without runnable entry points. Read them on GitHub."
+    },
+    "JsonSrcGen": {
+      "kind": "wasm-console",
+      "engine": "dotnet",
+      "include": "Samples/CoreRT/",
+      "removePackages": "^Microsoft\\.DotNet\\.ILCompiler$",
+      "instructions": "Runs the repository's sample program, whose JSON serializer is generated at compile time by JsonSrcGen. The library itself is a source generator; run its tests with `dotnet test` in Codespaces."
+    },
+    "kafka-connect-json-schema": {
+      "kind": "codespaces",
+      "instructions": "A Kafka Connect converter plugin. In a codespace run `mvn -q package`, then `docker compose up` to start Kafka Connect with the plugin from the included compose file."
+    },
+    "KataSolutions": {
+      "kind": "wasm-console",
+      "engine": "dotnet",
+      "instructions": "Each Codewars kata is a small console program that prints its results. Pick one from the list; BenchmarkDotNet comparisons are excluded because they need a real machine."
+    },
+    "Microsoft.Orleans.Course": {
+      "kind": "codespaces",
+      "instructions": "An Orleans silo, client and database migration. Start MySQL and Redis (for example with Docker), run the migration project, then `dotnet run` the SiloHost and the Client in separate terminals."
+    },
+    "NetJsonOutOfMemoryException": {
+      "kind": "codespaces",
+      "instructions": "A console stress test of the NetJSON serializer with synthetic data. NetJSON generates IL at run time, which the browser runtime cannot execute (its static constructor fails under WebAssembly), so run it in a codespace with `dotnet run` and watch memory with `dotnet-counters`."
+    },
+    "paraphraze": {
+      "kind": "codespaces",
+      "instructions": "A JavaFX desktop application (Ukrainian text paraphrasing). It needs a graphical desktop: add the desktop-lite dev container feature in Codespaces, then run `mvn javafx:run`."
+    },
+    "Parimatch_Academy_Homeworks": {
+      "kind": "wasm-console",
+      "engine": "dotnet",
+      "instructions": "All console homework programs from the academy. Pick one, type answers when it asks (press Enter after each line). Web API, HTTP-client and threading homeworks are excluded; run those in Codespaces."
+    },
+    "Pluralsight-dotnet-path": {
+      "kind": "wasm-console",
+      "engine": "dotnet",
+      "instructions": "Console exercises from the Pluralsight C# path. Pick one and follow the prompts; programs that read or write files use an in-memory file system that resets on each run."
+    },
+    "pm-academy-demo": {
+      "kind": "wasm-console",
+      "engine": "dotnet",
+      "instructions": "Lecture demos from the academy (branches, loops, generics, LINQ, serialization, tasks...). Pick a demo; some ask for a value or a key press. Demos that start threads are excluded."
+    },
+    "PmAcademyApiTests": {
+      "kind": "codespaces",
+      "instructions": "An ASP.NET Core 3.1 user API with MongoDB and its API tests. In a codespace start MongoDB with `docker compose -f UserManager/Mongo/docker-compose.yml up -d`, then run `dotnet test` (requires the .NET Core 3.1 runtime)."
+    },
+    "PM_Project_1_Notes_Manager": {
+      "kind": "wasm-console",
+      "engine": "dotnet",
+      "instructions": "A console poll manager: register or sign in, create polls and answer them. Data is saved to XML files in an in-memory folder, so it lasts only for the current session."
+    },
+    "rider-azdo-pr-review": {
+      "kind": "codespaces",
+      "instructions": "A JetBrains Rider plugin (archived). In a codespace run `./gradlew buildPlugin` to build the plugin ZIP and `./gradlew test` for the tests; using it needs Rider and an Azure DevOps account."
+    },
+    "RockPaperScissorsGame": {
+      "kind": "codespaces",
+      "instructions": "A client-server game. In a codespace run `dotnet run --project Server`, then `dotnet run --project Client` in a second terminal (targets .NET 5; change the target framework if that runtime is missing)."
+    },
+    "trino-csharp-client": {
+      "kind": "codespaces",
+      "instructions": "A C# client library for Trino. Start a local server with `docker run -d -p 8080:8080 trinodb/trino`, then run the samples with `dotnet run --project trino-csharp/Trino.Client.Samples`."
+    },
+    "UniversityStuff": {
+      "kind": "notebook",
+      "notebooks": [
+        "**/*.ipynb"
+      ],
+      "sparse": true,
+      "instructions": "University coursework notebooks (machine learning, clustering, computer vision, NLP). Read them with saved outputs or open one in Colab to run it. The C++ and C# labs in the repository run locally or in Codespaces."
+    }
+  }
+}

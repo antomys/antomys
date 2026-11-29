@@ -1,0 +1,13 @@
+{
+  "name": "antomys-demos-src",
+  "private": true,
+  "type": "module",
+  "description": "Build scripts for the repository demos (see README.md).",
+  "scripts": {
+    "build": "node build-all.mjs --site ../site --smoke",
+    "serve": "node serve.mjs ../site"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

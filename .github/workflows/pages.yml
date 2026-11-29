@@ -7,6 +7,7 @@ on:
       - 'site/**'
       - 'scripts/update-repository-data.mjs'
       - '.github/workflows/pages.yml'
+      - 'demos-src/**'
   workflow_dispatch:
   schedule:
     # Hourly refresh of the public repository snapshot (catalogue, READMEs, per-repo details).
@@ -22,7 +23,91 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Builds the interactive repository demos (site/demos/<repo>/ and site/data/runtimes.json) from
+  # the public upstream repositories. See demos-src/README.md. Inputs are hashed so the hourly
+  # snapshot refresh reuses the cached build; a failing demo falls back to its Codespaces entry.
+  demos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Compute demo cache key
+        id: key
+        run: node demos-src/cache-key.mjs >> "$GITHUB_OUTPUT"
+
+      - name: Restore built demos
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: demos-out
+          key: demos-${{ steps.key.outputs.key }}
+
+      - uses: actions/setup-dotnet@v6
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          dotnet-version: '9.0.x'
+
+      - uses: actions/setup-python@v7
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          python-version: '3.12'
+
+      - name: Install demo build tools
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python -m pip install --quiet nbconvert nbformat
+          npm install --prefix demos-src --no-audit --no-fund --silent
+
+      - name: Cache NuGet packages
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-demos-${{ hashFiles('demos-src/repos.json') }}
+          restore-keys: nuget-demos-
+
+      # Each repository is cloned (public HTTPS, no token), built and smoke-tested in headless
+      # Chrome; failures are logged and replaced by the Codespaces fallback in runtimes.json.
+      - name: Build demos
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+          DOTNET_NOLOGO: '1'
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || true)"
+          node demos-src/build-all.mjs --site site --work "$RUNNER_TEMP/demos" --smoke --python python
+          mkdir -p demos-out/demos demos-out/data
+          for d in site/demos/*/; do n="$(basename "$d")"; [ "$n" = "_shared" ] || cp -r "$d" "demos-out/demos/$n"; done
+          cp site/data/runtimes.json demos-out/data/runtimes.json
+          du -sh demos-out/demos/* | sort -h | tail -n 40
+
+      - name: Save built demos
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: demos-out
+          key: demos-${{ steps.key.outputs.key }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: demos
+          path: demos-out
+          retention-days: 3
+          if-no-files-found: error
+
   build:
+    needs: demos
+    # Publish the index even when the demo build failed; validate-runtimes drops missing demos.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -40,6 +125,20 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/update-repository-data.mjs
+
+      - name: Download built demos
+        id: demos
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: demos
+          path: demos-out
+
+      - name: Add demos and validate runtimes.json
+        run: |
+          if [ -d demos-out/demos ]; then cp -r demos-out/demos/. site/demos/; fi
+          if [ -f demos-out/data/runtimes.json ]; then cp demos-out/data/runtimes.json site/data/runtimes.json; fi
+          node demos-src/validate-runtimes.mjs site
 
       - name: Check published files for private data or credentials
         run: |

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Added to demos whose programs use Spectre.Console: routes its input to the browser terminal. -->
+  <PropertyGroup>
+    <TargetFramework>$(DemoTargetFramework)</TargetFramework>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Spectre.Console" Version="$(SpectreConsoleVersion)" />
+    <ProjectReference Include="../shim/WasmConsole.Shim.csproj" />
+  </ItemGroup>
+</Project>
