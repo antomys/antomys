@@ -2,10 +2,12 @@
 // Data: data/repositories.json (build snapshot), assets/manifest.json (icons, artwork),
 // data/runtimes.json (optional, browser-runnable demos). On every load the public repository
 // list is revalidated live against the GitHub API (ETag; 304s are free) and replaces the
-// snapshot. Tiles and the carousel open the dedicated, shareable page repo.html?name=<repo>.
-import { owner, byId, make, own, repoPageUrl, applyRepoPalette, dateLabel, exactDate, toDate, loadManifest, artworkFor, repoArt,
-  gh, readStore, writeStore, describeError, describeSource, icon, breakable, integer } from './core.js';
-import { isPublicRepo, pickListRepo } from './github-data.js';
+// snapshot. Repositories come from every account in OWNERS (github-data.js): antomys's own
+// and the public repositories of the User-Avatar-BackEnd organization. Tiles and the carousel
+// open the dedicated, shareable page repo.html?repo=<owner>/<name>.
+import { byId, make, own, repoPageUrl, applyRepoPalette, dateLabel, exactDate, toDate, loadManifest, artworkFor, repoArt,
+  gh, readStore, writeStore, describeError, describeSource, icon, repoTitle, repoKey, integer } from './core.js';
+import { OWNER, OWNERS, knownOwner, listPath, isOwnedPublicRepo, isPublicRepo, pickListRepo } from './github-data.js';
 
 const grid = byId('grid');
 const query = byId('search');
@@ -21,9 +23,11 @@ let lastRefresh = 0;
 let requestPending = false;
 let shown = { source:'snapshot', at:null, error:null };
 
+const keyOf = repo => repoKey(repo.owner, repo.name);
 function normalizeSnapshotRepo(repo) {
   return {
     id: repo.id ?? null,
+    owner: knownOwner(repo.owner) || OWNER,
     name: String(repo.name),
     description: repo.description ?? null,
     language: repo.language ?? null,
@@ -45,7 +49,7 @@ async function loadSnapshot() {
     const list = Array.isArray(data) ? data : data.repositories;
     if (!Array.isArray(list)) return { repositories:[], generatedAt:null };
     return {
-      repositories: list.filter(repo => repo && typeof repo.name === 'string' && repo.private !== true && repo.visibility !== 'private').map(normalizeSnapshotRepo),
+      repositories: list.filter(repo => repo && typeof repo.name === 'string' && repo.private !== true && repo.visibility !== 'private' && knownOwner(repo.owner ?? OWNER)).map(normalizeSnapshotRepo),
       generatedAt: data.generatedAt ?? null
     };
   } catch {
@@ -67,11 +71,12 @@ function runBadge(name) {
   if (own(assets.demos,name)) return 'Live demo';
   return '';
 }
+function compareByName(a,b) { return a.name.localeCompare(b.name) || a.owner.localeCompare(b.owner); }
 function compareByPush(a,b) {
   const left = toDate(a.pushedAt), right = toDate(b.pushedAt);
   if (left && !right) return -1;
   if (!left && right) return 1;
-  return ((right?.getTime() || 0) - (left?.getTime() || 0)) || a.name.localeCompare(b.name);
+  return ((right?.getTime() || 0) - (left?.getTime() || 0)) || compareByName(a,b);
 }
 
 // Search, sort and scroll survive a round trip to a repository page.
@@ -122,18 +127,19 @@ function applyReturnFocus(state) {
 
 function drawCatalog() {
   const term = query.value.trim().toLowerCase();
-  const visible = repositories.filter(repo => [repo.name,repo.description,repo.language,...(repo.topics || [])].some(value => value && value.toLowerCase().includes(term)));
-  visible.sort(sort.value === 'name' ? (a,b) => a.name.localeCompare(b.name) : compareByPush);
+  const visible = repositories.filter(repo => [repo.name,repo.owner,repo.description,repo.language,...(repo.topics || [])].some(value => value && value.toLowerCase().includes(term)));
+  visible.sort(sort.value === 'name' ? compareByName : compareByPush);
   byId('count').textContent = term ? integer.format(visible.length) + ' of ' + integer.format(repositories.length) : integer.format(repositories.length);
   const focusedName = document.activeElement?.closest?.('.tile')?.dataset.repo;
   grid.replaceChildren();
   if (!visible.length) grid.append(emptyState(query.value.trim()));
   for (const repo of visible) {
     const tile = make('a','tile');
-    tile.href = repoPageUrl(repo.name);
-    tile.dataset.repo = repo.name;
+    const key = keyOf(repo);
+    tile.href = repoPageUrl(repo.name,repo.owner);
+    tile.dataset.repo = key;
     applyRepoPalette(tile,repo.language);
-    const screenshot = artworkFor(assets,repo.name);
+    const screenshot = artworkFor(assets,key);
     if (screenshot) {
       const image = screenshotImage(screenshot,'tile-screenshot');
       image.loading = 'lazy';
@@ -142,14 +148,14 @@ function drawCatalog() {
     const top = make('span','tile-top');
     const name = make('span','tile-name');
     name.translate = false;
-    name.append(breakable(repo.name));
+    name.append(repoTitle(repo.name,repo.owner));
     top.append(name,icon('arrow-right','tile-arrow'));
     const iconRow = make('span','tile-icon-row');
     const emblem = make('span','repo-icon');
     emblem.setAttribute('aria-hidden','true');
-    emblem.append(repoArt(assets,repo.name,'',true));
+    emblem.append(repoArt(assets,key,'',true));
     iconRow.append(emblem);
-    const badge = runBadge(repo.name);
+    const badge = runBadge(key);
     if (badge) iconRow.append(make('span','preview-badge',badge));
     if (repo.archived) iconRow.append(make('span','preview-badge muted','Archived'));
     const description = make('span','tile-desc',repo.description || 'No description');
@@ -165,7 +171,7 @@ function drawCatalog() {
       metadata.append(make('span','unknown','No push date'));
     }
     tile.append(top,iconRow,description,metadata);
-    tile.addEventListener('click',() => rememberIndexState(repo.name));
+    tile.addEventListener('click',() => rememberIndexState(key));
     grid.append(tile);
   }
   if (focusedName) grid.querySelector('[data-repo="' + CSS.escape(focusedName) + '"]')?.focus({preventScroll:true});
@@ -184,7 +190,7 @@ function emptyState(term) {
   return box;
 }
 function catalogKey(list) {
-  return JSON.stringify(list.map(repo => [repo.name,repo.description,repo.language,repo.pushedAt,repo.archived,repo.repositoryUrl,repo.defaultBranch,repo.topics]));
+  return JSON.stringify(list.map(repo => [repo.owner,repo.name,repo.description,repo.language,repo.pushedAt,repo.archived,repo.repositoryUrl,repo.defaultBranch,repo.topics]));
 }
 function paintStatus() {
   const parts = [describeSource(shown.source,shown.at)];
@@ -212,22 +218,25 @@ async function syncCatalog() {
   try {
     const all = [];
     let source = 'live', fetchedAt = Date.now(), error = null;
-    for (let page = 1; page <= 50; page++) {
-      const result = await gh('/users/' + owner + '/repos?type=owner&sort=full_name&per_page=100&page=' + page,{
-        pick: batch => {
-          if (!Array.isArray(batch)) throw new Error('Invalid GitHub response');
-          return { count: batch.length, items: batch.filter(isPublicRepo).map(pickListRepo) };
-        }
-      });
-      if (result.source !== 'live') { source = 'cached'; error = result.error; }
-      fetchedAt = Math.min(fetchedAt,result.fetchedAt || fetchedAt);
-      all.push(...result.data.items);
-      if (result.data.count < 100) break;
+    for (const account of OWNERS) {
+      for (let page = 1; page <= 50; page++) {
+        const result = await gh(listPath(account,page),{
+          pick: batch => {
+            if (!Array.isArray(batch)) throw new Error('Invalid GitHub response');
+            // Public repositories owned by this account only; never private or internal ones.
+            return { count: batch.length, items: batch.filter(repo => isOwnedPublicRepo(repo,account.login)).map(pickListRepo) };
+          }
+        });
+        if (result.source !== 'live') { source = 'cached'; error = result.error; }
+        fetchedAt = Math.min(fetchedAt,result.fetchedAt || fetchedAt);
+        all.push(...result.data.items);
+        if (result.data.count < 100) break;
+      }
     }
     if (source !== 'live') throw error || new Error('GitHub request failed');
-    const previousDocs = new Map(repositories.map(repo => [repo.name,repo.documentationUrl]));
-    const latest = Array.from(new Map(all.filter(repo => isPublicRepo({...repo,private:false})).map(repo => [repo.id ?? repo.name,{...repo,documentationUrl:previousDocs.get(repo.name) ?? null}])).values());
-    writeStore('catalog',{repositories:latest,fetchedAt:Date.now()});
+    const previousDocs = new Map(repositories.map(repo => [keyOf(repo),repo.documentationUrl]));
+    const latest = Array.from(new Map(all.filter(repo => isPublicRepo({...repo,private:false}) && knownOwner(repo.owner)).map(repo => [repo.id ?? keyOf(repo),{...repo,documentationUrl:previousDocs.get(keyOf(repo)) ?? null}])).values());
+    writeStore('catalog-v2',{repositories:latest,fetchedAt:Date.now()});
     replaceCatalog(latest);
     shown = { source:'live', at:Date.now(), error:null };
   } catch (error) {
@@ -261,8 +270,8 @@ function paintCarousel() {
   hero.replaceChildren();
   featureIcon.replaceChildren();
   applyRepoPalette(slide,repo?.language);
-  if (repo) featureIcon.append(repoArt(assets,repo.name));
-  const preview = repo ? artworkFor(assets,repo.name) : null;
+  if (repo) featureIcon.append(repoArt(assets,keyOf(repo)));
+  const preview = repo ? artworkFor(assets,keyOf(repo)) : null;
   hero.parentElement.classList.toggle('has-ui',Boolean(preview));
   if (!preview) return;
   const product = make('div','product-preview');
@@ -294,13 +303,13 @@ function showSlide(index, announce = true) {
   carouselIndex = total ? (index+total)%total : 0;
   const repo = carouselRepos[carouselIndex];
   const name = repo?.name || 'No repositories available';
-  featureTitle.replaceChildren(breakable(name));
+  featureTitle.replaceChildren(repo ? repoTitle(repo.name,repo.owner) : name);
   byId('feature-language').textContent = repo?.language || 'Public repositories';
   byId('feature-description').textContent = repo?.description || (repo ? 'No description' : 'Refresh to load public projects from GitHub.');
   byId('feature-meta').textContent = toDate(repo?.pushedAt) ? 'Last pushed ' + dateLabel.format(toDate(repo.pushedAt)) : '';
   byId('carousel-position').textContent = integer.format(total ? carouselIndex+1 : 0) + ' / ' + integer.format(total);
   if (repo) {
-    featureOpen.href = repoPageUrl(repo.name);
+    featureOpen.href = repoPageUrl(repo.name,repo.owner);
     featureOpen.removeAttribute('aria-disabled');
     featureOpen.setAttribute('aria-label','View project ' + repo.name);
   } else {
@@ -309,20 +318,20 @@ function showSlide(index, announce = true) {
   }
   previous.disabled = next.disabled = rotation.disabled = total < 2;
   jump.disabled = !total;
-  jump.value = repo?.name || '';
+  jump.value = repo ? keyOf(repo) : '';
   if (announce) byId('carousel-announcement').textContent = name + ', ' + integer.format(carouselIndex+1) + ' of ' + integer.format(total);
   paintCarousel();
   fitTitle();
 }
 function syncCarousel() {
-  const selected = carouselRepos[carouselIndex]?.name;
+  const selected = carouselRepos[carouselIndex] ? keyOf(carouselRepos[carouselIndex]) : null;
   carouselRepos = repositories.slice().sort(compareByPush);
   jump.replaceChildren(...carouselRepos.map(repo => {
-    const option = make('option','',repo.name);
-    option.value = repo.name;
+    const option = make('option','',keyOf(repo));
+    option.value = keyOf(repo);
     return option;
   }));
-  const index = carouselRepos.findIndex(repo => repo.name === selected);
+  const index = carouselRepos.findIndex(repo => keyOf(repo) === selected);
   showSlide(Math.max(0,index),false);
   scheduleSlide();
 }
@@ -370,7 +379,7 @@ rotation.addEventListener('click',() => {
   rotation.title = autoplay ? 'Pause' : 'Play';
   scheduleSlide();
 });
-featureOpen.addEventListener('click',() => { if (carouselRepos[carouselIndex]) rememberIndexState(carouselRepos[carouselIndex].name); });
+featureOpen.addEventListener('click',() => { if (carouselRepos[carouselIndex]) rememberIndexState(keyOf(carouselRepos[carouselIndex])); });
 carousel.addEventListener('keydown',event => {
   if (event.target === jump || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || carouselRepos.length < 2) return;
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -427,10 +436,10 @@ async function start() {
   assets = loadedAssets;
   runtimes = loadedRuntimes;
   const snapshotAt = toDate(snapshot.generatedAt)?.getTime() || 0;
-  const cached = readStore('catalog');
+  const cached = readStore('catalog-v2');
   if (cached && Array.isArray(cached.repositories) && cached.fetchedAt > snapshotAt) {
-    const docs = new Map(snapshot.repositories.map(repo => [repo.name,repo.documentationUrl]));
-    repositories = cached.repositories.filter(repo => repo && typeof repo.name === 'string').map(repo => ({...normalizeSnapshotRepo(repo),documentationUrl:docs.get(repo.name) ?? null}));
+    const docs = new Map(snapshot.repositories.map(repo => [keyOf(repo),repo.documentationUrl]));
+    repositories = cached.repositories.filter(repo => repo && typeof repo.name === 'string' && knownOwner(repo.owner)).map(normalizeSnapshotRepo).map(repo => ({...repo,documentationUrl:docs.get(keyOf(repo)) ?? null}));
     shown = { source:'cached', at:cached.fetchedAt, error:null };
   } else {
     repositories = snapshot.repositories;

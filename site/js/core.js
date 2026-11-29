@@ -1,5 +1,5 @@
 // Shared browser helpers for the index (app.js) and the repository page (repo.js).
-import { OWNER, githubUrl } from './github-data.js';
+import { OWNER, githubUrl, repoKey } from './github-data.js';
 
 export const owner = OWNER;
 export const api = 'https://api.github.com';
@@ -12,7 +12,20 @@ export function make(tag, className, text) {
 }
 export function own(object, key) { return Boolean(object) && Object.prototype.hasOwnProperty.call(object, key); }
 export const repoNamePattern = /^[A-Za-z0-9._-]{1,100}$/;
-export function repoPageUrl(name) { return 'repo.html?name=' + encodeURIComponent(name); }
+// repo.html?repo=<owner>/<name>; repo.html?name=<name> still resolves (antomys first).
+export function repoPageUrl(name, repoOwner = OWNER) { return 'repo.html?repo=' + encodeURIComponent(repoOwner) + '/' + encodeURIComponent(name); }
+// Repository name with a muted "owner /" line above it for repositories outside the primary account.
+export function repoTitle(name, repoOwner = OWNER) {
+  const fragment = document.createDocumentFragment();
+  if (repoOwner && repoOwner.toLowerCase() !== OWNER.toLowerCase()) {
+    const prefix = make('span', 'owner-prefix', repoOwner + ' /');
+    prefix.translate = false;
+    fragment.append(prefix);
+  }
+  fragment.append(breakable(name));
+  return fragment;
+}
+export { repoKey };
 export function safeRelative(path) {
   return typeof path === 'string' && /^[A-Za-z0-9._\/-]+$/.test(path) && !path.includes('..') && !path.startsWith('/') ? path : null;
 }
@@ -116,7 +129,7 @@ export function timeElement(value, { ago = false } = {}) {
 
 // Artwork manifest (assets/manifest.json): icons, logos, screenshots, optional external demo.
 export async function loadManifest() {
-  const assets = { artwork: {}, icons: {}, demos: {}, fallbackIcon: 'assets/icons/repo.svg', iconPaths: new Map() };
+  const assets = { artwork: {}, icons: {}, svgIcons: {}, demos: {}, fallbackIcon: 'assets/icons/repo.svg', iconPaths: new Map() };
   try {
     const response = await fetch('assets/manifest.json');
     if (!response.ok) throw new Error('manifest');
@@ -128,13 +141,16 @@ export async function loadManifest() {
       const webp = local(entry.icon);
       const png = local(entry.iconFallback);
       if (webp && png) assets.icons[name] = { webp, png };
+      // Line icon drawn in the language accent colour when no raster icon exists.
+      const svg = local(entry.svgIcon);
+      if (svg && svg.endsWith('.svg')) assets.svgIcons[name] = svg;
       const ui = local(entry.screenshot?.src);
       const size = value => Number.isInteger(value) && value > 0 && value <= 8000 ? value : null;
       if (ui) assets.artwork[name] = { ui, width: size(entry.screenshot.width), height: size(entry.screenshot.height) };
       if (typeof entry.demoUrl === 'string' && entry.demoUrl.startsWith('https://')) assets.demos[name] = entry.demoUrl;
     }
   } catch {}
-  await Promise.all([assets.fallbackIcon].map(async url => {
+  await Promise.all([...new Set([assets.fallbackIcon, ...Object.values(assets.svgIcons)])].map(async url => {
     try {
       const response = await fetch(url);
       if (!response.ok) return;
@@ -171,8 +187,8 @@ export function repoArt(assets, name, className = '', lazy = false) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   for (const [key, value] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.65', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) svg.setAttribute(key, value);
   const path = document.createElementNS(svg.namespaceURI, 'path');
-  const icon = own(assets.icons, name) ? assets.icons[name] : assets.fallbackIcon;
-  path.setAttribute('d', assets.iconPaths.get(icon) || assets.iconPaths.get(assets.fallbackIcon) || fallbackGlyph);
+  const line = own(assets.svgIcons, name) ? assets.svgIcons[name] : assets.fallbackIcon;
+  path.setAttribute('d', assets.iconPaths.get(line) || assets.iconPaths.get(assets.fallbackIcon) || fallbackGlyph);
   svg.append(path);
   holder.append(svg);
   return holder;

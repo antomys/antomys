@@ -2,6 +2,30 @@
 // (scripts/update-repository-data.mjs). Pure functions only: no DOM, no network.
 // Only public fields are kept; emails, tokens, permissions and private metadata never pass.
 export const OWNER = 'antomys';
+// Every account whose public repositories are listed: the owner's own repositories plus the
+// public repositories of organizations they work in. Private repositories are never listed.
+export const OWNERS = [
+  { login: 'antomys', type: 'user' },
+  { login: 'User-Avatar-BackEnd', type: 'org' }
+];
+export const ownerPattern = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+// Canonical login from OWNERS (case-insensitive), or null for any other account.
+export function knownOwner(login) {
+  const lower = String(login || '').toLowerCase();
+  return OWNERS.find(entry => entry.login.toLowerCase() === lower)?.login || null;
+}
+export function listPath(entry, page) {
+  const login = encodeURIComponent(entry.login);
+  return entry.type === 'org'
+    ? '/orgs/' + login + '/repos?type=public&sort=full_name&per_page=100&page=' + page
+    : '/users/' + login + '/repos?type=owner&sort=full_name&per_page=100&page=' + page;
+}
+// Identity used by the pages (tiles, carousel, manifest, runtimes): the bare name for the
+// primary owner, "owner/name" for everyone else.
+export function repoKey(owner, name) {
+  const login = knownOwner(owner) || owner || OWNER;
+  return login.toLowerCase() === OWNER.toLowerCase() ? String(name) : login + '/' + name;
+}
 
 const str = value => typeof value === 'string' ? value : null;
 const num = value => Number.isFinite(value) ? value : null;
@@ -15,18 +39,22 @@ export function httpsUrl(value, prefixes) {
   } catch { return null; }
 }
 export const githubUrl = value => httpsUrl(value, ['https://github.com/']);
-export function repoUrl(name) { return 'https://github.com/' + OWNER + '/' + encodeURIComponent(name); }
+export function repoUrl(name, owner = OWNER) { return 'https://github.com/' + encodeURIComponent(owner) + '/' + encodeURIComponent(name); }
 export function isPublicRepo(repo) {
   return Boolean(repo) && typeof repo.name === 'string' && repo.private === false && (!repo.visibility || repo.visibility === 'public');
 }
-export function isOwnedPublicRepo(repo) {
-  return isPublicRepo(repo) && String(repo.owner?.login || '').toLowerCase() === OWNER.toLowerCase();
+// Public and owned by one of OWNERS (and by `owner`, when given).
+export function isOwnedPublicRepo(repo, owner) {
+  const login = knownOwner(repo?.owner?.login);
+  return isPublicRepo(repo) && Boolean(login) && (!owner || login.toLowerCase() === String(owner).toLowerCase());
 }
 
 // Fields used by the index tiles and carousel.
 export function pickListRepo(repo) {
+  const owner = knownOwner(repo.owner?.login) || OWNER;
   return {
     id: num(repo.id),
+    owner,
     name: String(repo.name),
     description: str(repo.description),
     language: str(repo.language),
@@ -34,7 +62,7 @@ export function pickListRepo(repo) {
     updatedAt: str(repo.updated_at),
     archived: Boolean(repo.archived),
     fork: Boolean(repo.fork),
-    repositoryUrl: githubUrl(repo.html_url) || repoUrl(repo.name),
+    repositoryUrl: githubUrl(repo.html_url) || repoUrl(repo.name, owner),
     homepage: httpsUrl(repo.homepage),
     defaultBranch: str(repo.default_branch),
     topics: Array.isArray(repo.topics) ? repo.topics.filter(topic => typeof topic === 'string').slice(0, 20) : [],
@@ -103,11 +131,11 @@ export function pickRelease(list) {
   };
 }
 
-export function pickTags(list, name) {
+export function pickTags(list, name, owner = OWNER) {
   if (!Array.isArray(list)) return [];
   return list.slice(0, 5).filter(tag => typeof tag?.name === 'string').map(tag => ({
     name: tag.name,
-    url: repoUrl(name) + '/tree/' + encodeURIComponent(tag.name)
+    url: repoUrl(name, owner) + '/tree/' + encodeURIComponent(tag.name)
   }));
 }
 

@@ -1,13 +1,14 @@
-// Repository page (repo.html?name=<repo>): a shareable, full-width view of one public
+// Repository page (repo.html?repo=<owner>/<name>; the older repo.html?name=<name> resolves to
+// antomys first, then the other OWNERS): a shareable, full-width view of one public
 // repository. Every section is revalidated live against the GitHub API (ETag, so 304s do
 // not use the anonymous quota) and falls back to the local cache, then to the build
 // snapshot in data/details.json + data/readmes.json. The "Run / interact" section follows
 // data/runtimes.json (owned by the runtime build); without an entry it offers Codespaces
 // and a clone command.
-import { owner, byId, make, own, safeRelative, externalLink, applyRepoPalette, exactDate, toDate, timeAgo, timeElement,
+import { byId, make, own, safeRelative, externalLink, applyRepoPalette, exactDate, toDate, timeAgo, timeElement,
   loadManifest, artworkFor, repoArt, gh, peek, writeStore, describeError, describeSource, repoNamePattern,
-  HttpError, icon, breakable, locale } from './core.js';
-import { httpsUrl, githubUrl, repoUrl, isOwnedPublicRepo, pickRepo, pickLanguages, pickCommits, pickRelease, pickTags, pickTree, pickReadme } from './github-data.js';
+  HttpError, icon, repoTitle, locale } from './core.js';
+import { OWNER, OWNERS, knownOwner, repoKey, httpsUrl, githubUrl, repoUrl, isOwnedPublicRepo, pickRepo, pickLanguages, pickCommits, pickRelease, pickTags, pickTree, pickReadme } from './github-data.js';
 import { renderMarkdown } from './markdown.js';
 
 const number = new Intl.NumberFormat(locale);
@@ -17,7 +18,23 @@ const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 const languageColors = { 'C#': '#35634c', 'Python': '#735d24', 'Jupyter Notebook': '#905537', 'Java': '#426178', 'JavaScript': '#9a7b22', 'Kotlin': '#6a5381', 'F#': '#3b695f', 'TypeScript': '#3d6487', 'HTML': '#a0563a', 'CSS': '#5b4f7a', 'Shell': '#5d7a3a', 'PowerShell': '#2f5470', 'Dockerfile': '#43575e', 'Dafny': '#8a7a2a' };
 const spare = ['#6f8a78', '#8a7a5c', '#5f7486', '#86677a', '#5c7d73', '#7d7559', '#6b6f8c', '#8b6b52'];
 
-let name = (new URLSearchParams(location.search).get('name') || '').trim();
+// The repository on screen: owner (one of OWNERS) and name.
+const params = new URLSearchParams(location.search);
+let owner = OWNER;
+let ownerGiven = false;
+let name = (params.get('name') || '').trim();
+{
+  const full = (params.get('repo') || '').trim();
+  const slash = full.indexOf('/');
+  if (slash > 0) { owner = full.slice(0, slash); name = full.slice(slash + 1); ownerGiven = true; }
+  else if (full) name = full;
+}
+const isPrimary = () => owner.toLowerCase() === OWNER.toLowerCase();
+const key = () => repoKey(owner, name);
+const pageUrl = (repoName = name, repoOwner = owner) => 'repo.html?repo=' + encodeURIComponent(repoOwner) + '/' + encodeURIComponent(repoName);
+const pageTitle = label => label + (isPrimary() ? '' : ' · ' + owner) + ' · antomys repositories';
+const ownerOf = entry => knownOwner(entry?.owner ?? entry?.repo?.owner ?? OWNER);
+const sameOwner = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
 let assets;
 let snapshot = { list: [], listAt: null, details: {}, detailsAt: null };
 let runtimes = null;
@@ -42,7 +59,7 @@ function formatBytes(bytes) {
   return bytes < 1048576 ? decimal.format(bytes / 1024) + '\u00a0KB' : decimal.format(bytes / 1048576) + '\u00a0MB';
 }
 function setName(element, value) {
-  element.replaceChildren(breakable(value));
+  element.replaceChildren(repoTitle(value, owner));
 }
 async function fetchJson(url) {
   try {
@@ -50,15 +67,27 @@ async function fetchJson(url) {
     return response.ok ? await response.json() : null;
   } catch { return null; }
 }
-function canonicalName(requested) {
-  const lower = requested.toLowerCase();
-  return snapshot.list.find(repo => repo.name.toLowerCase() === lower)?.name
-    || Object.keys(snapshot.details).find(key => key.toLowerCase() === lower)
-    || requested;
+// Canonical owner and name from the snapshot. Without an owner (repo.html?name=…) antomys
+// wins, then the other OWNERS in order.
+function resolveRepo() {
+  const lower = name.toLowerCase();
+  const matches = snapshot.list.filter(repo => repo.name.toLowerCase() === lower);
+  const order = login => OWNERS.findIndex(entry => sameOwner(entry.login, login));
+  const found = ownerGiven ? matches.find(repo => sameOwner(ownerOf(repo), owner)) : matches.sort((a, b) => order(ownerOf(a)) - order(ownerOf(b)))[0];
+  if (found) { owner = ownerOf(found); name = found.name; return; }
+  owner = knownOwner(owner) || owner;
 }
-function snapshotEntry() { return own(snapshot.details, name) ? snapshot.details[name] : null; }
-function listEntry() { return snapshot.list.find(repo => repo.name === name) || null; }
-function apiBase() { return '/repos/' + owner + '/' + encodeURIComponent(name); }
+// Snapshot records are keyed by name (with an owner field), or by "owner/name" when two
+// accounts share a name. Entries without an owner belong to antomys.
+function snapshotLookup(table) {
+  const full = owner + '/' + name;
+  const exact = Object.keys(table).find(entry => entry.toLowerCase() === full.toLowerCase());
+  if (exact) return table[exact];
+  return own(table, name) && sameOwner(ownerOf(table[name]), owner) ? table[name] : null;
+}
+function snapshotEntry() { return snapshotLookup(snapshot.details); }
+function listEntry() { return snapshot.list.find(repo => repo.name === name && sameOwner(ownerOf(repo), owner)) || null; }
+function apiBase() { return '/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(name); }
 
 // ----- sync status -----------------------------------------------------------------------
 const rank = { live: 0, cached: 1, snapshot: 2, none: 3 };
@@ -89,12 +118,12 @@ function renderHero(meta) {
   applyRepoPalette(hero, meta.language);
   applyRepoPalette(document.body, meta.language);
   setName(byId('repo-title'), meta.name);
-  byId('crumb-name').textContent = meta.name;
+  byId('crumb-name').textContent = key();
   byId('repo-language').textContent = meta.language || 'No language listed';
   byId('repo-description').textContent = meta.description || 'No description';
   const icon = byId('repo-icon');
-  icon.replaceChildren(repoArt(assets, meta.name));
-  const screenshot = artworkFor(assets, meta.name);
+  icon.replaceChildren(repoArt(assets, key()));
+  const screenshot = artworkFor(assets, key());
   const art = byId('repo-art');
   hero.classList.toggle('has-ui', Boolean(screenshot));
   if (!screenshot) art.replaceChildren();
@@ -127,18 +156,18 @@ function renderHero(meta) {
   for (const topic of meta.topics || []) { const tag = chip('#' + topic, 'chip topic'); tag.translate = false; flags.append(tag); }
   renderActions(meta);
   renderStats(meta);
-  document.title = meta.name + ' · antomys repositories';
-  document.querySelector('meta[name="description"]')?.setAttribute('content', (meta.description || meta.name + ' — public repository by antomys.').slice(0, 300));
+  document.title = pageTitle(meta.name);
+  document.querySelector('meta[name="description"]')?.setAttribute('content', (meta.description || meta.name + ' — public repository by ' + owner + '.').slice(0, 300));
 }
 let readmeUrl = null;
 function renderActions(meta) {
   const actions = byId('repo-actions');
-  const url = githubUrl(meta.repositoryUrl) || repoUrl(meta.name);
+  const url = githubUrl(meta.repositoryUrl) || repoUrl(meta.name, owner);
   const docs = readmeUrl || githubUrl(listEntry()?.documentationUrl) || url + '#readme';
   actions.replaceChildren(externalLink('View on GitHub', url, 'action primary'), externalLink('README on GitHub', docs));
   const homepage = httpsUrl(meta.homepage);
   if (homepage && homepage !== url) actions.append(externalLink('Homepage', homepage));
-  if (own(assets.demos, meta.name)) actions.append(externalLink('Live demo', assets.demos[meta.name]));
+  if (own(assets.demos, key())) actions.append(externalLink('Live demo', assets.demos[key()]));
   const jump = make('a', 'action secondary', 'Run / interact');
   jump.href = '#run';
   actions.append(jump);
@@ -245,7 +274,7 @@ function renderCommits(list) {
     ol.append(item);
   }
   const more = make('a', 'panel-more', 'All commits on GitHub');
-  more.href = repoUrl(name) + '/commits';
+  more.href = repoUrl(name, owner) + '/commits';
   more.target = '_blank'; more.rel = 'noopener noreferrer';
   sectionBody('commits').replaceChildren(ol, more);
 }
@@ -255,7 +284,7 @@ function renderRelease(release, tags) {
   if (release) {
     const card = make('div', 'release-card');
     const title = make('a', 'release-name', release.name || release.tag || 'Release');
-    title.href = release.url || repoUrl(name) + '/releases';
+    title.href = release.url || repoUrl(name, owner) + '/releases';
     title.target = '_blank'; title.rel = 'noopener noreferrer';
     const meta = make('p', 'release-meta');
     if (release.tag) { const tag = make('code', '', release.tag); tag.translate = false; meta.append(tag, ' · '); }
@@ -294,7 +323,7 @@ function renderTree(items) {
     list.append(row);
   }
   const more = make('a', 'panel-more', 'Browse files on GitHub');
-  more.href = repoUrl(name);
+  more.href = repoUrl(name, owner);
   more.target = '_blank'; more.rel = 'noopener noreferrer';
   sectionBody('files').replaceChildren(list, more);
 }
@@ -304,13 +333,13 @@ function renderReadme(readme) {
   if (!readme) { setEmpty('readme', 'This repository has no README.'); return; }
   const branch = currentBranch || 'HEAD';
   const dir = readme.path.includes('/') ? readme.path.slice(0, readme.path.lastIndexOf('/') + 1) : '';
-  const linkBase = repoUrl(name) + '/blob/' + encodePath(branch) + '/' + encodePath(dir);
-  const imageBase = 'https://raw.githubusercontent.com/' + owner + '/' + encodeURIComponent(name) + '/' + encodePath(branch) + '/' + encodePath(dir);
+  const linkBase = repoUrl(name, owner) + '/blob/' + encodePath(branch) + '/' + encodePath(dir);
+  const imageBase = 'https://raw.githubusercontent.com/' + encodeURIComponent(owner) + '/' + encodeURIComponent(name) + '/' + encodePath(branch) + '/' + encodePath(dir);
   const article = make('div', 'readme markdown-body');
   renderMarkdown(article, readme.text, { linkBase, imageBase, idPrefix: 'readme-' });
   body.replaceChildren(article);
   const url = githubUrl(readme.url);
-  if (url && url.startsWith(repoUrl(name) + '/')) {
+  if (url && url.startsWith(repoUrl(name, owner) + '/')) {
     readmeUrl = url;
     const link = byId('readme-source');
     link.href = url;
@@ -372,7 +401,7 @@ function cloneBox(repoName) {
 function renderRun() {
   const body = sectionBody('run');
   body.replaceChildren();
-  const entry = runtimes && own(runtimes, name) ? sanitizeRuntime(runtimes[name]) : null;
+  const entry = runtimes && own(runtimes, key()) ? sanitizeRuntime(runtimes[key()]) : null;
   const heading = byId('run-kind');
   heading.textContent = entry?.title || (entry ? '' : 'Develop in the cloud');
   heading.hidden = !heading.textContent;
@@ -409,9 +438,9 @@ function renderRun() {
     }
     body.append(list);
   }
-  if (!entry?.demoUrl && own(assets.demos, name)) {
+  if (!entry?.demoUrl && own(assets.demos, key())) {
     // Curated external demo from assets/manifest.json (e.g. the CuriousBenchmarks dashboard).
-    const preview = assets.demos[name];
+    const preview = assets.demos[key()];
     const shell = make('div', 'run-shell');
     const bar = make('div', 'run-bar');
     bar.append(make('span', 'run-label', 'Live dashboard'), externalLink('Open full screen', preview, 'action secondary small'));
@@ -425,9 +454,9 @@ function renderRun() {
     body.append(shell);
   }
   if (entry?.notRunnableReason) body.append(make('p', 'run-note', entry.notRunnableReason));
-  if (!entry && !own(assets.demos, name)) body.append(make('p', 'run-note', 'No in-browser demo is configured for this repository. Open it in GitHub Codespaces or clone it to run it locally.'));
+  if (!entry && !own(assets.demos, key())) body.append(make('p', 'run-note', 'No in-browser demo is configured for this repository. Open it in GitHub Codespaces or clone it to run it locally.'));
   const actions = make('div', 'actions');
-  actions.append(externalLink('Open in Codespaces', entry?.codespacesUrl || 'https://codespaces.new/' + owner + '/' + encodeURIComponent(name), 'action primary'));
+  actions.append(externalLink('Open in Codespaces', entry?.codespacesUrl || 'https://codespaces.new/' + encodeURIComponent(owner) + '/' + encodeURIComponent(name), 'action primary'));
   if (entry?.binderUrl) actions.append(externalLink('Launch Binder', entry.binderUrl));
   body.append(actions, cloneBox(name));
 }
@@ -444,9 +473,11 @@ function showMissing(kind, error) {
   const retry = byId('missing-retry');
   if (kind === 'missing') {
     title.textContent = 'Repository not found';
-    message.textContent = name
-      ? 'There is no public repository named “' + name + '” for ' + owner + '. It may have been renamed, made private or deleted.'
-      : 'No repository was selected.';
+    message.textContent = !name
+      ? 'No repository was selected.'
+      : !knownOwner(owner)
+        ? 'This index lists public repositories from ' + OWNERS.map(entry => entry.login).join(' and ') + ' only.'
+        : 'There is no public repository named “' + name + '” for ' + owner + '. It may have been renamed, made private or deleted.';
     retry.hidden = true;
     document.title = 'Repository not found · antomys repositories';
   } else {
@@ -464,8 +495,8 @@ function showMissing(kind, error) {
   }).slice(0, 4) : [];
   for (const repo of close) {
     const item = make('li');
-    const anchor = make('a', '', repo.name);
-    anchor.href = 'repo.html?name=' + encodeURIComponent(repo.name);
+    const anchor = make('a', '', repoKey(ownerOf(repo), repo.name));
+    anchor.href = pageUrl(repo.name, ownerOf(repo));
     anchor.translate = false;
     item.append(anchor);
     suggestions.append(item);
@@ -517,12 +548,12 @@ async function loadReadmeSnapshot() {
     const data = await fetchJson('data/readmes.json');
     readmeSnapshot = data && typeof data === 'object' ? data : {};
   }
-  const entry = own(readmeSnapshot, name) ? readmeSnapshot[name] : null;
+  const entry = snapshotLookup(readmeSnapshot);
   return entry && typeof entry.text === 'string' ? { path: typeof entry.path === 'string' ? entry.path : 'README.md', url: githubUrl(entry.url), text: entry.text } : undefined;
 }
 
 async function loadAll() {
-  if (!name || !repoNamePattern.test(name)) { showMissing('missing'); return; }
+  if (!name || !repoNamePattern.test(name) || !knownOwner(owner)) { showMissing('missing'); return; }
   controller?.abort();
   controller = new AbortController();
   const { signal } = controller;
@@ -565,10 +596,11 @@ async function loadAll() {
   const parts = [
     metaTask.then(value => {
       if (value?.notOwned) { controller.abort(); showMissing('missing'); }
-      if (value?.name && value.name !== name) {
-        // Renamed repository: keep the URL canonical.
+      if (value?.name && (value.name !== name || (value.owner && value.owner !== owner))) {
+        // Renamed or transferred between OWNERS: keep the URL canonical.
         name = value.name;
-        history.replaceState(null, '', 'repo.html?name=' + encodeURIComponent(name));
+        owner = value.owner || owner;
+        history.replaceState(null, '', pageUrl());
       }
       return value;
     }).catch(error => {
@@ -581,7 +613,7 @@ async function loadAll() {
       const release = await loadPart('release', base + '/releases?per_page=5', { pick: pickRelease, onUnavailable: unavailable('release') }, snap ? snap.release ?? null : undefined, value => renderRelease(value, value ? [] : snap?.tags), signal);
       if (signal.aborted) return;
       if (release === null && sources.release?.source === 'live') {
-        await loadPart('tags', base + '/tags?per_page=5', { pick: list => pickTags(list, name), empty: { 404: [] } }, snap?.tags, tags => renderRelease(null, tags), signal);
+        await loadPart('tags', base + '/tags?per_page=5', { pick: list => pickTags(list, name, owner), empty: { 404: [] } }, snap?.tags, tags => renderRelease(null, tags), signal);
       } else delete sources.tags;
     })(),
     (async () => {
@@ -641,13 +673,13 @@ async function start() {
     detailsAt: details?.generatedAt ?? list?.generatedAt ?? null
   };
   runtimes = runtimeData && typeof runtimeData.repositories === 'object' ? runtimeData.repositories : null;
-  if (name) name = canonicalName(name);
-  if (name && repoNamePattern.test(name)) {
-    const url = 'repo.html?name=' + encodeURIComponent(name);
-    if (location.search !== '?name=' + encodeURIComponent(name)) history.replaceState(null, '', url);
-    byId('crumb-name').textContent = name;
+  if (name) resolveRepo();
+  if (name && repoNamePattern.test(name) && knownOwner(owner)) {
+    const url = pageUrl();
+    if (location.search !== url.slice('repo.html'.length)) history.replaceState(null, '', url);
+    byId('crumb-name').textContent = key();
     setName(byId('repo-title'), name);
-    document.title = name + ' · antomys repositories';
+    document.title = pageTitle(name);
   }
   await loadAll();
 }

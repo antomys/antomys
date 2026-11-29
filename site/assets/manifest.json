@@ -240,6 +240,20 @@
       "screenshot": null,
       "demoUrl": null,
       "iconFallback": "repo-icons/UniversityStuff.png"
+    },
+    "User-Avatar-BackEnd/UserAvatar": {
+      "icon": null,
+      "iconFallback": null,
+      "svgIcon": "icons/game.svg",
+      "screenshot": null,
+      "demoUrl": null
+    },
+    "User-Avatar-BackEnd/FinalProject": {
+      "icon": null,
+      "iconFallback": null,
+      "svgIcon": "icons/screen.svg",
+      "screenshot": null,
+      "demoUrl": null
     }
   },
   "iconSize": {
