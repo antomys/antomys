@@ -242,18 +242,30 @@
       "iconFallback": "repo-icons/UniversityStuff.png"
     },
     "User-Avatar-BackEnd/UserAvatar": {
-      "icon": null,
-      "iconFallback": null,
-      "svgIcon": "icons/game.svg",
-      "screenshot": null,
-      "demoUrl": null
+      "icon": "repo-icons/UserAvatar.webp",
+      "screenshot": {
+        "src": "artwork/UserAvatar-ui.webp",
+        "sourceUrl": "https://github.com/User-Avatar-BackEnd/UserAvatar/tree/master/src/main/UserAvatar.Api",
+        "repositoryUrl": "https://github.com/User-Avatar-BackEnd/UserAvatar",
+        "width": 900,
+        "height": 630,
+        "provenance": "Real run: src/main/UserAvatar.Api built from master (retargeted to net9.0 locally; database bootstrap and background workers skipped because no PostgreSQL was available) and its Swagger UI opened in headless Chrome at 1000x700; the Admin, Card, Column, Comment and PersonalAccount groups collapsed, otherwise unmodified."
+      },
+      "demoUrl": null,
+      "iconFallback": "repo-icons/UserAvatar.png"
     },
     "User-Avatar-BackEnd/FinalProject": {
-      "icon": null,
-      "iconFallback": null,
-      "svgIcon": "icons/screen.svg",
-      "screenshot": null,
-      "demoUrl": null
+      "icon": "repo-icons/FinalProject.webp",
+      "screenshot": {
+        "src": "artwork/FinalProject-ui.webp",
+        "sourceUrl": "https://github.com/User-Avatar-BackEnd/FinalProject",
+        "repositoryUrl": "https://github.com/User-Avatar-BackEnd/FinalProject",
+        "width": 900,
+        "height": 506,
+        "provenance": "Real run: the React app from main (npm ci with node-sass swapped for sass and Node 16 locally) opened on the board view in headless Chrome at 1440x810 with 90% zoom. The hosted REST API was mocked in the browser with invented demo data (fake users, boards and card titles); all UI is the project's own."
+      },
+      "demoUrl": null,
+      "iconFallback": "repo-icons/FinalProject.png"
     }
   },
   "iconSize": {
