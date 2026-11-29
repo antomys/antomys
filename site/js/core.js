@@ -86,18 +86,15 @@ export async function loadManifest() {
     const local = path => safeRelative(path) ? base + path : null;
     assets.fallbackIcon = local(manifest.fallbackIcon) || assets.fallbackIcon;
     for (const [name, entry] of Object.entries(manifest.repositories || {})) {
-      const icon = local(entry.icon);
-      if (icon) assets.icons[name] = icon;
-      const art = {};
-      const logo = local(entry.logo?.src);
+      const webp = local(entry.icon);
+      const png = local(entry.iconFallback);
+      if (webp && png) assets.icons[name] = { webp, png };
       const ui = local(entry.screenshot?.src);
-      if (logo) art.logo = logo;
-      if (ui) art.ui = ui;
-      if (logo || ui) assets.artwork[name] = art;
+      if (ui) assets.artwork[name] = { ui };
       if (typeof entry.demoUrl === 'string' && entry.demoUrl.startsWith('https://')) assets.demos[name] = entry.demoUrl;
     }
   } catch {}
-  await Promise.all([...new Set([assets.fallbackIcon, ...Object.values(assets.icons)])].map(async url => {
+  await Promise.all([assets.fallbackIcon].map(async url => {
     try {
       const response = await fetch(url);
       if (!response.ok) return;
@@ -110,15 +107,25 @@ export async function loadManifest() {
 }
 export function artworkFor(assets, name) { return own(assets.artwork, name) ? assets.artwork[name] : null; }
 const fallbackGlyph = 'M5 4h14v16H5z M8 4v16 M11 8h5 M11 12h5';
-export function repoArt(assets, name, className = '') {
+export function repoArt(assets, name, className = '', lazy = false) {
   const holder = make('span', ('repo-art ' + className).trim());
   holder.setAttribute('aria-hidden', 'true');
-  const logo = artworkFor(assets, name)?.logo;
-  if (logo) {
+  const art = own(assets.icons, name) ? assets.icons[name] : null;
+  if (art) {
+    const picture = document.createElement('picture');
+    const source = document.createElement('source');
+    source.type = 'image/webp';
+    source.srcset = art.webp + ' 256w';
     const image = make('img');
-    image.src = logo;
+    image.src = art.png;
+    image.srcset = art.png + ' 128w, ' + art.webp + ' 256w';
+    image.width = 128;
+    image.height = 128;
     image.alt = '';
-    holder.append(image);
+    image.decoding = 'async';
+    if (lazy) image.loading = 'lazy';
+    picture.append(source, image);
+    holder.append(picture);
     return holder;
   }
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

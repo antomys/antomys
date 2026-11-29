@@ -131,7 +131,7 @@ function drawCatalog() {
     const iconRow = make('span','tile-icon-row');
     const emblem = make('span','repo-icon');
     emblem.setAttribute('aria-hidden','true');
-    emblem.append(repoArt(assets,repo.name));
+    emblem.append(repoArt(assets,repo.name,'',true));
     iconRow.append(emblem);
     const badge = runBadge(repo.name);
     if (badge) iconRow.append(make('span','preview-badge',badge));

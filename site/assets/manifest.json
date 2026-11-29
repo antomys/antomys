@@ -3,80 +3,67 @@
   "fallbackIcon": "icons/repo.svg",
   "repositories": {
     "antomys": {
-      "icon": "icons/profile.svg",
-      "logo": null,
+      "icon": "repo-icons/antomys.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/antomys.png"
     },
     "Backend-Test": {
-      "icon": "icons/server.svg",
-      "logo": null,
+      "icon": "repo-icons/Backend-Test.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/Backend-Test.png"
     },
     "BackendCommunicationPatterns.NET": {
-      "icon": "icons/network.svg",
-      "logo": null,
+      "icon": "repo-icons/BackendCommunicationPatterns.NET.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/BackendCommunicationPatterns.NET.png"
     },
     "Cifar-mod": {
-      "icon": "icons/image.svg",
-      "logo": null,
+      "icon": "repo-icons/Cifar-mod.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/Cifar-mod.png"
     },
     "ClickHouse.Serializer.Repro": {
-      "icon": "icons/database.svg",
-      "logo": null,
+      "icon": "repo-icons/ClickHouse.Serializer.Repro.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/ClickHouse.Serializer.Repro.png"
     },
     "Coding.Protection.Problems": {
-      "icon": "icons/shield.svg",
-      "logo": null,
+      "icon": "repo-icons/Coding.Protection.Problems.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/Coding.Protection.Problems.png"
     },
     "Compression-Algorithms": {
-      "icon": "icons/archive.svg",
-      "logo": {
-        "src": "artwork/Compression-Algorithms-logo.webp",
-        "sourceUrl": "https://github.com/antomys/Compression-Algorithms/blob/master/assets/icon.png",
-        "repositoryUrl": "https://github.com/antomys/Compression-Algorithms",
-        "width": 200,
-        "height": 200
-      },
+      "icon": "repo-icons/Compression-Algorithms.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/Compression-Algorithms.png"
     },
     "csharp-design-patterns": {
-      "icon": "icons/blocks.svg",
-      "logo": null,
+      "icon": "repo-icons/csharp-design-patterns.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/csharp-design-patterns.png"
     },
     "CuriousBenchmarks": {
-      "icon": "icons/chart.svg",
-      "logo": {
-        "src": "artwork/CuriousBenchmarks-logo.webp",
-        "sourceUrl": "https://github.com/antomys/CuriousBenchmarks/blob/master/assets/icon.png",
-        "repositoryUrl": "https://github.com/antomys/CuriousBenchmarks",
-        "width": 175,
-        "height": 175
-      },
+      "icon": "repo-icons/CuriousBenchmarks.webp",
       "screenshot": null,
-      "demoUrl": "https://antomys.github.io/CuriousBenchmarks/"
+      "demoUrl": "https://antomys.github.io/CuriousBenchmarks/",
+      "iconFallback": "repo-icons/CuriousBenchmarks.png"
     },
     "Dafny.Verification": {
-      "icon": "icons/check.svg",
-      "logo": null,
+      "icon": "repo-icons/Dafny.Verification.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/Dafny.Verification.png"
     },
     "dsh-coding-subscription-oauth": {
-      "icon": "icons/key.svg",
-      "logo": null,
+      "icon": "repo-icons/dsh-coding-subscription-oauth.webp",
       "screenshot": {
         "src": "artwork/dsh-coding-subscription-oauth-ui.webp",
         "sourceUrl": "https://github.com/antomys/dsh-coding-subscription-oauth/blob/main/media/en/settings_accounts.png",
@@ -84,83 +71,71 @@
         "width": 900,
         "height": 477
       },
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/dsh-coding-subscription-oauth.png"
     },
     "Face_Recognition": {
-      "icon": "icons/scan.svg",
-      "logo": null,
+      "icon": "repo-icons/Face_Recognition.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/Face_Recognition.png"
     },
     "flink-connector-clickhouse": {
-      "icon": "icons/plug.svg",
-      "logo": null,
+      "icon": "repo-icons/flink-connector-clickhouse.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/flink-connector-clickhouse.png"
     },
     "FSharpFromTheGround": {
-      "icon": "icons/terminal.svg",
-      "logo": null,
+      "icon": "repo-icons/FSharpFromTheGround.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/FSharpFromTheGround.png"
     },
     "GlossaryOfTerms": {
-      "icon": "icons/book.svg",
-      "logo": null,
+      "icon": "repo-icons/GlossaryOfTerms.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/GlossaryOfTerms.png"
     },
     "interviews": {
-      "icon": "icons/chat.svg",
-      "logo": null,
+      "icon": "repo-icons/interviews.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/interviews.png"
     },
     "JsonSrcGen": {
-      "icon": "icons/braces.svg",
-      "logo": {
-        "src": "artwork/JsonSrcGen-logo.webp",
-        "sourceUrl": "https://github.com/antomys/JsonSrcGen/blob/master/JsonSrcGen/icon.png",
-        "repositoryUrl": "https://github.com/antomys/JsonSrcGen",
-        "width": 64,
-        "height": 64
-      },
+      "icon": "repo-icons/JsonSrcGen.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/JsonSrcGen.png"
     },
     "kafka-connect-json-schema": {
-      "icon": "icons/braces.svg",
-      "logo": null,
+      "icon": "repo-icons/kafka-connect-json-schema.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/kafka-connect-json-schema.png"
     },
     "KataSolutions": {
-      "icon": "icons/terminal.svg",
-      "logo": null,
+      "icon": "repo-icons/KataSolutions.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/KataSolutions.png"
     },
     "Microsoft.Orleans.Course": {
-      "icon": "icons/network.svg",
-      "logo": null,
+      "icon": "repo-icons/Microsoft.Orleans.Course.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/Microsoft.Orleans.Course.png"
     },
     "NetJsonOutOfMemoryException": {
-      "icon": "icons/memory.svg",
-      "logo": null,
+      "icon": "repo-icons/NetJsonOutOfMemoryException.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/NetJsonOutOfMemoryException.png"
     },
     "paraphraze": {
-      "icon": "icons/words.svg",
-      "logo": {
-        "src": "artwork/paraphraze-logo.webp",
-        "sourceUrl": "https://github.com/antomys/paraphraze/blob/Experimental/src/main/resources/icons/main.png",
-        "repositoryUrl": "https://github.com/antomys/paraphraze",
-        "width": 124,
-        "height": 124
-      },
+      "icon": "repo-icons/paraphraze.webp",
       "screenshot": {
         "src": "artwork/paraphraze-ui.webp",
         "sourceUrl": "https://i.ibb.co/wgp7MNj/main-full.png",
@@ -168,41 +143,41 @@
         "width": 727,
         "height": 537
       },
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/paraphraze.png"
     },
     "Parimatch_Academy_Homeworks": {
-      "icon": "icons/cap.svg",
-      "logo": null,
+      "icon": "repo-icons/Parimatch_Academy_Homeworks.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/Parimatch_Academy_Homeworks.png"
     },
     "Pluralsight-dotnet-path": {
-      "icon": "icons/book.svg",
-      "logo": null,
+      "icon": "repo-icons/Pluralsight-dotnet-path.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/Pluralsight-dotnet-path.png"
     },
     "pm-academy-demo": {
-      "icon": "icons/screen.svg",
-      "logo": null,
+      "icon": "repo-icons/pm-academy-demo.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/pm-academy-demo.png"
     },
     "PM_Project_1_Notes_Manager": {
-      "icon": "icons/poll.svg",
-      "logo": null,
+      "icon": "repo-icons/PM_Project_1_Notes_Manager.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/PM_Project_1_Notes_Manager.png"
     },
     "PmAcademyApiTests": {
-      "icon": "icons/check.svg",
-      "logo": null,
+      "icon": "repo-icons/PmAcademyApiTests.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/PmAcademyApiTests.png"
     },
     "rider-azdo-pr-review": {
-      "icon": "icons/review.svg",
-      "logo": null,
+      "icon": "repo-icons/rider-azdo-pr-review.webp",
       "screenshot": {
         "src": "artwork/rider-azdo-pr-review-ui.webp",
         "sourceUrl": "https://github.com/antomys/rider-azdo-pr-review/blob/master/docs/images/details-and-timeline.png",
@@ -210,25 +185,30 @@
         "width": 812,
         "height": 580
       },
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/rider-azdo-pr-review.png"
     },
     "RockPaperScissorsGame": {
-      "icon": "icons/game.svg",
-      "logo": null,
+      "icon": "repo-icons/RockPaperScissorsGame.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/RockPaperScissorsGame.png"
     },
     "trino-csharp-client": {
-      "icon": "icons/database.svg",
-      "logo": null,
+      "icon": "repo-icons/trino-csharp-client.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/trino-csharp-client.png"
     },
     "UniversityStuff": {
-      "icon": "icons/cap.svg",
-      "logo": null,
+      "icon": "repo-icons/UniversityStuff.webp",
       "screenshot": null,
-      "demoUrl": null
+      "demoUrl": null,
+      "iconFallback": "repo-icons/UniversityStuff.png"
     }
+  },
+  "iconSize": {
+    "webp": 256,
+    "png": 128
   }
 }
