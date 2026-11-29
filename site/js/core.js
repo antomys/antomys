@@ -1,0 +1,271 @@
+// Shared browser helpers for the index (app.js) and the repository page (repo.js).
+import { OWNER, githubUrl } from './github-data.js';
+
+export const owner = OWNER;
+export const api = 'https://api.github.com';
+export const byId = id => document.getElementById(id);
+export function make(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined && text !== null) element.textContent = text;
+  return element;
+}
+export function own(object, key) { return Boolean(object) && Object.prototype.hasOwnProperty.call(object, key); }
+export const repoNamePattern = /^[A-Za-z0-9._-]{1,100}$/;
+export function repoPageUrl(name) { return 'repo.html?name=' + encodeURIComponent(name); }
+export function safeRelative(path) {
+  return typeof path === 'string' && /^[A-Za-z0-9._\/-]+$/.test(path) && !path.includes('..') && !path.startsWith('/') ? path : null;
+}
+export function externalLink(label, url, className = 'action secondary') {
+  const anchor = make('a', className, label);
+  const icon = make('span', 'external');
+  icon.setAttribute('aria-hidden', 'true');
+  anchor.append(icon);
+  anchor.href = url;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  return anchor;
+}
+
+// Shared language palette (design/tokens.json). Unmapped languages use the neutral pair.
+export const palette = {
+  'Python': ['#f3eedc', '#735d24'],
+  'C#': ['#eaf0e7', '#35634c'],
+  'Jupyter Notebook': ['#f5eae3', '#905537'],
+  'Java': ['#e9eff4', '#426178'],
+  'JavaScript': ['#f3eedc', '#735d24'],
+  'Kotlin': ['#efeaf4', '#6a5381'],
+  'F#': ['#e6f0ed', '#3b695f']
+};
+export const neutral = ['#f0f2ec', '#4d6355'];
+export function applyRepoPalette(element, language) {
+  const [base, accent] = palette[language] || neutral;
+  element.style.setProperty('--tile', base);
+  element.style.setProperty('--mark', accent);
+}
+
+// Dates
+export const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+export const exactDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+export const clockTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
+const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+export function toDate(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+export function timeAgo(value, now = Date.now()) {
+  const date = toDate(value);
+  if (!date) return '';
+  const seconds = Math.round((date.getTime() - now) / 1000);
+  const abs = Math.abs(seconds);
+  if (abs < 45) return 'just now';
+  const units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+  for (const [unit, size] of units) {
+    if (abs >= size || unit === 'minute') return relative.format(Math.round(seconds / size), unit);
+  }
+  return '';
+}
+export function timeElement(value, { ago = false } = {}) {
+  const date = toDate(value);
+  if (!date) return make('span', 'unknown', 'Unknown date');
+  const element = make('time', '', ago ? timeAgo(date) : dateLabel.format(date));
+  element.dateTime = date.toISOString();
+  element.title = exactDate.format(date);
+  return element;
+}
+
+// Artwork manifest (assets/manifest.json): icons, logos, screenshots, optional external demo.
+export async function loadManifest() {
+  const assets = { artwork: {}, icons: {}, demos: {}, fallbackIcon: 'assets/icons/repo.svg', iconPaths: new Map() };
+  try {
+    const response = await fetch('assets/manifest.json');
+    if (!response.ok) throw new Error('manifest');
+    const manifest = await response.json();
+    const base = safeRelative(manifest.pathsRelativeTo) || 'assets/';
+    const local = path => safeRelative(path) ? base + path : null;
+    assets.fallbackIcon = local(manifest.fallbackIcon) || assets.fallbackIcon;
+    for (const [name, entry] of Object.entries(manifest.repositories || {})) {
+      const icon = local(entry.icon);
+      if (icon) assets.icons[name] = icon;
+      const art = {};
+      const logo = local(entry.logo?.src);
+      const ui = local(entry.screenshot?.src);
+      if (logo) art.logo = logo;
+      if (ui) art.ui = ui;
+      if (logo || ui) assets.artwork[name] = art;
+      if (typeof entry.demoUrl === 'string' && entry.demoUrl.startsWith('https://')) assets.demos[name] = entry.demoUrl;
+    }
+  } catch {}
+  await Promise.all([...new Set([assets.fallbackIcon, ...Object.values(assets.icons)])].map(async url => {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return;
+      const doc = new DOMParser().parseFromString(await response.text(), 'image/svg+xml');
+      const d = [...doc.querySelectorAll('path')].map(path => path.getAttribute('d') || '').filter(Boolean).join(' ');
+      if (d && /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s+-]+$/.test(d)) assets.iconPaths.set(url, d);
+    } catch {}
+  }));
+  return assets;
+}
+export function artworkFor(assets, name) { return own(assets.artwork, name) ? assets.artwork[name] : null; }
+const fallbackGlyph = 'M5 4h14v16H5z M8 4v16 M11 8h5 M11 12h5';
+export function repoArt(assets, name, className = '') {
+  const holder = make('span', ('repo-art ' + className).trim());
+  holder.setAttribute('aria-hidden', 'true');
+  const logo = artworkFor(assets, name)?.logo;
+  if (logo) {
+    const image = make('img');
+    image.src = logo;
+    image.alt = '';
+    holder.append(image);
+    return holder;
+  }
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const [key, value] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.65', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) svg.setAttribute(key, value);
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  const icon = own(assets.icons, name) ? assets.icons[name] : assets.fallbackIcon;
+  path.setAttribute('d', assets.iconPaths.get(icon) || assets.iconPaths.get(assets.fallbackIcon) || fallbackGlyph);
+  svg.append(path);
+  holder.append(svg);
+  return holder;
+}
+
+// Local storage cache. Entries hold only allow-listed public data plus the response ETag.
+const prefix = 'repo-index:v1:';
+export function readStore(key, storage = localStorage) {
+  try {
+    const raw = storage.getItem(prefix + key);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+function evictOldest() {
+  let oldest = null;
+  try {
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index);
+      if (!key?.startsWith(prefix + 'gh:')) continue;
+      let at = 0;
+      try { at = JSON.parse(localStorage.getItem(key))?.fetchedAt || 0; } catch {}
+      if (!oldest || at < oldest.at) oldest = { key, at };
+    }
+    if (oldest) localStorage.removeItem(oldest.key);
+  } catch {}
+  return Boolean(oldest);
+}
+export function writeStore(key, value, storage = localStorage) {
+  let raw;
+  try { raw = JSON.stringify(value); } catch { return false; }
+  for (let attempt = 0; attempt < 12; attempt++) {
+    try { storage.setItem(prefix + key, raw); return true; } catch {
+      if (storage !== localStorage || !evictOldest()) return false;
+    }
+  }
+  return false;
+}
+export function removeStore(key, storage = localStorage) { try { storage.removeItem(prefix + key); } catch {} }
+
+// GitHub REST client with ETag revalidation. A 304 does not count against the anonymous
+// 60 requests/hour limit, so every view revalidates instead of trusting a timer.
+export class RateLimitError extends Error {
+  constructor(reset) { super('GitHub rate limit reached'); this.name = 'RateLimitError'; this.reset = reset; }
+}
+export class HttpError extends Error {
+  constructor(status) { super('GitHub responded with HTTP ' + status); this.name = 'HttpError'; this.status = status; }
+}
+export class NetworkError extends Error {
+  constructor() { super('GitHub could not be reached'); this.name = 'NetworkError'; }
+}
+export function rateLimitState() { return readStore('ratelimit'); }
+function blockedUntil() {
+  const state = rateLimitState();
+  return state && state.remaining <= 0 && state.reset > Date.now() ? state.reset : 0;
+}
+function noteRate(response) {
+  const remaining = response.headers.get('x-ratelimit-remaining');
+  const reset = Number(response.headers.get('x-ratelimit-reset'));
+  if (remaining === null || !Number.isFinite(reset)) return;
+  writeStore('ratelimit', { remaining: Number(remaining), limit: Number(response.headers.get('x-ratelimit-limit')) || null, reset: reset * 1000, at: Date.now() });
+}
+function rateLimitedReset(response) {
+  if (response.status !== 403 && response.status !== 429) return 0;
+  const remaining = response.headers.get('x-ratelimit-remaining');
+  const retry = Number(response.headers.get('retry-after'));
+  const reset = Number(response.headers.get('x-ratelimit-reset'));
+  if (remaining === '0' && Number.isFinite(reset)) return reset * 1000;
+  if (Number.isFinite(retry) && retry > 0) return Date.now() + retry * 1000;
+  return 0;
+}
+export function peek(path) { return readStore('gh:' + path); }
+
+/**
+ * Fetch an API path. Resolves to { data, source: 'live' | 'cached', fetchedAt, error? }.
+ * 'live' means GitHub answered now (200, or 304 confirming the cached copy). 'cached' means
+ * GitHub could not be used and the last stored copy is returned with the error attached.
+ * Rejects when there is no usable copy. Statuses listed in options.empty resolve to that value.
+ */
+export async function gh(path, { pick = value => value, signal, empty = {} } = {}) {
+  const key = 'gh:' + path;
+  const cached = readStore(key);
+  const fallback = error => {
+    if (cached && own(cached, 'data')) return { data: cached.data, source: 'cached', fetchedAt: cached.fetchedAt, error };
+    throw error;
+  };
+  const until = blockedUntil();
+  if (until) return fallback(new RateLimitError(until));
+  let response;
+  try {
+    const headers = { Accept: 'application/vnd.github+json' };
+    if (cached?.etag) headers['If-None-Match'] = cached.etag;
+    const timeout = AbortSignal.timeout(12000);
+    response = await fetch(api + path, { headers, cache: 'no-store', signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return fallback(new NetworkError());
+  }
+  noteRate(response);
+  if (response.status === 304 && cached && own(cached, 'data')) {
+    cached.fetchedAt = Date.now();
+    writeStore(key, cached);
+    return { data: cached.data, source: 'live', fetchedAt: cached.fetchedAt };
+  }
+  if (response.ok) {
+    let data;
+    try { data = pick(await response.json()); } catch { return fallback(new HttpError(response.status)); }
+    const entry = { etag: response.headers.get('etag'), data, fetchedAt: Date.now() };
+    writeStore(key, entry);
+    return { data, source: 'live', fetchedAt: entry.fetchedAt };
+  }
+  const reset = rateLimitedReset(response);
+  if (reset) {
+    writeStore('ratelimit', { remaining: 0, limit: null, reset, at: Date.now() });
+    return fallback(new RateLimitError(reset));
+  }
+  if (own(empty, response.status)) {
+    // e.g. no README (404) or an empty repository (409): a definitive live answer.
+    removeStore(key);
+    return { data: empty[response.status], source: 'live', fetchedAt: Date.now() };
+  }
+  if (response.status === 404 || response.status === 451) {
+    // Gone, renamed away or no longer public: never keep serving the old copy.
+    removeStore(key);
+    throw new HttpError(response.status);
+  }
+  return fallback(new HttpError(response.status));
+}
+
+export function describeError(error) {
+  if (error instanceof RateLimitError) {
+    const reset = toDate(error.reset);
+    return 'GitHub rate limit reached' + (reset ? ' · resets at ' + clockTime.format(reset) + ' (' + timeAgo(reset) + ')' : '');
+  }
+  if (error instanceof NetworkError) return 'GitHub is unreachable';
+  if (error instanceof HttpError) return 'GitHub returned HTTP ' + error.status;
+  return 'GitHub request failed';
+}
+export function describeSource(source, at) {
+  const label = { live: 'Live', cached: 'Cached', snapshot: 'Snapshot' }[source] || 'Saved';
+  const when = timeAgo(at);
+  return label + (when ? ' · ' + (source === 'snapshot' ? 'generated ' : 'updated ') + when : '');
+}
+export { githubUrl };

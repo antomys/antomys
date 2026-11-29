@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://raw.githubusercontent.com https://github.com https://user-images.githubusercontent.com https://private-user-images.githubusercontent.com https://avatars.githubusercontent.com https://camo.githubusercontent.com https://objects.githubusercontent.com; connect-src 'self' https://api.github.com; frame-src 'self' https://antomys.github.io; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="Public repository details from antomys’s repository index.">
+<title>Repository · antomys repositories</title>
+<link rel="icon" href="assets/icons/repo.svg" type="image/svg+xml">
+<link rel="modulepreload" href="js/core.js">
+<link rel="modulepreload" href="js/github-data.js">
+<link rel="modulepreload" href="js/markdown.js">
+<link rel="preload" href="data/details.json" as="fetch" crossorigin="anonymous">
+<link rel="stylesheet" href="css/styles.css">
+<script type="module" src="js/repo.js"></script>
+</head>
+<body class="repo-page">
+<a class="skip-link" href="#repo-main">Skip to content</a>
+<header class="header">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Repository Index home"><span class="logo" aria-hidden="true">[ ]</span> antomys / index</a>
+    <a class="profile" href="https://github.com/antomys" target="_blank" rel="noopener noreferrer">GitHub profile <span class="external" aria-hidden="true"></span></a>
+  </div>
+</header>
+<main class="wrap repo-main" id="repo-main" tabindex="-1">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a id="back-link" class="back-link" href="./"><span aria-hidden="true">←</span> All repositories</a>
+    <span class="crumb-sep" aria-hidden="true">/</span>
+    <span id="crumb-name" class="crumb-name" aria-current="page"></span>
+  </nav>
+
+  <div id="repo-content">
+    <section class="repo-hero" id="repo-hero" aria-labelledby="repo-title">
+      <div class="repo-hero-art" id="repo-art" aria-hidden="true"></div>
+      <div class="repo-hero-copy">
+        <span class="tag" id="repo-language">Loading</span>
+        <div class="repo-heading">
+          <span class="feature-icon repo-hero-icon" id="repo-icon" aria-hidden="true"></span>
+          <h1 id="repo-title"></h1>
+        </div>
+        <p class="repo-description" id="repo-description">Loading repository details…</p>
+        <div class="repo-flags" id="repo-flags"></div>
+        <div class="actions" id="repo-actions"></div>
+      </div>
+      <ul class="repo-stats" id="repo-stats" aria-label="Repository statistics"></ul>
+    </section>
+
+    <div class="sync-bar">
+      <span id="sync-status" class="sync-status" role="status" aria-live="polite">Loading…</span>
+      <button class="button secondary" id="repo-refresh" type="button">Refresh <span aria-hidden="true">↻</span></button>
+    </div>
+
+    <nav class="page-nav" aria-label="On this page">
+      <a href="#run">Run / interact</a><a href="#readme">README</a><a href="#about">About</a><a href="#languages">Languages</a><a href="#release">Release</a><a href="#commits">Commits</a><a href="#files">Files</a>
+    </nav>
+
+    <div class="repo-layout">
+      <div class="repo-primary">
+        <section class="panel" id="run" aria-labelledby="run-title">
+          <div class="panel-head"><h2 id="run-title">Run / interact</h2><span class="panel-kicker" id="run-kind" hidden></span></div>
+          <div class="panel-body"><p class="panel-empty">Loading…</p></div>
+        </section>
+        <section class="panel" id="readme" aria-labelledby="readme-title">
+          <div class="panel-head"><h2 id="readme-title">README</h2><a class="panel-link" id="readme-source" href="#" target="_blank" rel="noopener noreferrer" hidden>View on GitHub <span class="external" aria-hidden="true"></span></a></div>
+          <div class="panel-body"><p class="panel-empty">Loading README…</p></div>
+        </section>
+      </div>
+      <aside class="repo-secondary" aria-label="Repository facts">
+        <section class="panel" id="about" aria-labelledby="about-title">
+          <div class="panel-head"><h2 id="about-title">About</h2></div>
+          <div class="panel-body"><p class="panel-empty">Loading…</p></div>
+        </section>
+        <section class="panel" id="languages" aria-labelledby="languages-title">
+          <div class="panel-head"><h2 id="languages-title">Languages</h2></div>
+          <div class="panel-body"><p class="panel-empty">Loading…</p></div>
+        </section>
+        <section class="panel" id="release" aria-labelledby="release-title">
+          <div class="panel-head"><h2 id="release-title">Latest release</h2></div>
+          <div class="panel-body"><p class="panel-empty">Loading…</p></div>
+        </section>
+        <section class="panel" id="commits" aria-labelledby="commits-title">
+          <div class="panel-head"><h2 id="commits-title">Recent commits</h2></div>
+          <div class="panel-body"><p class="panel-empty">Loading…</p></div>
+        </section>
+        <section class="panel" id="files" aria-labelledby="files-title">
+          <div class="panel-head"><h2 id="files-title">Files</h2></div>
+          <div class="panel-body"><p class="panel-empty">Loading…</p></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <section class="repo-missing" id="repo-missing" aria-labelledby="missing-title" hidden>
+    <h1 id="missing-title" tabindex="-1">Repository not found</h1>
+    <p id="missing-message"></p>
+    <p class="panel-label" id="missing-suggest-label" hidden>Did you mean</p>
+    <ul class="missing-suggestions" id="missing-suggestions" hidden></ul>
+    <div class="actions">
+      <a class="action primary" id="missing-back" href="./">← Back to all repositories</a>
+      <button class="button secondary" id="missing-retry" type="button" hidden>Try again</button>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap"><span>Repository Index</span><span>Public GitHub data · published with GitHub Pages</span></div></footer>
+</body>
+</html>

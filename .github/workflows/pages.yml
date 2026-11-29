@@ -9,8 +9,8 @@ on:
       - '.github/workflows/pages.yml'
   workflow_dispatch:
   schedule:
-    # Daily refresh of the public repository snapshot.
-    - cron: '23 4 * * *'
+    # Hourly refresh of the public repository snapshot (catalogue, READMEs, per-repo details).
+    - cron: '23 * * * *'
 
 permissions:
   contents: read
@@ -33,9 +33,9 @@ jobs:
         with:
           node-version: 22
 
-      # Rewrites site/data/repositories.json and site/data/readmes.json with allow-listed
-      # public fields only. The token is used for request headers and is never written out.
-      # On API failure the committed snapshot is kept.
+      # Rewrites site/data/repositories.json, readmes.json and details.json with allow-listed
+      # public fields only (site/js/github-data.js). The token is used for request headers and
+      # is never written out. On API failure the committed snapshot (or entry) is kept.
       - name: Refresh public repository snapshot
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -46,7 +46,7 @@ jobs:
           if grep -rIlE '(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})' site; then
             echo "::error::Credential-like value found in site/"; exit 1
           fi
-          node -e "const d=require('./site/data/repositories.json'); if (d.repositories.some(r => r.private || r.visibility === 'private')) { console.error('private repository in snapshot'); process.exit(1); } console.log(d.repositories.length + ' public repositories');"
+          node -e "const d=require('./site/data/repositories.json'); if (d.repositories.some(r => r.private || r.visibility === 'private')) { console.error('private repository in snapshot'); process.exit(1); } const names=new Set(d.repositories.map(r => r.name)); const x=require('./site/data/details.json'); const extra=Object.keys(x.repositories||{}).filter(n => !names.has(n)); if (extra.length) { console.error('details for unlisted repositories: ' + extra.join(', ')); process.exit(1); } console.log(d.repositories.length + ' public repositories, ' + Object.keys(x.repositories).length + ' detail records');"
 
       - uses: actions/configure-pages@v6
 

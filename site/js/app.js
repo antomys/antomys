@@ -1,119 +1,46 @@
-'use strict';
 // Repository Index — static GitHub Pages implementation of the approved handoff prototype.
-// Data: data/repositories.json (public snapshot), data/readmes.json (cached README text),
-// assets/manifest.json (icons, artwork, demos). The live GitHub API refreshes the catalogue.
-(() => {
-const owner = 'antomys';
-const api = 'https://api.github.com';
-const byId = id => document.getElementById(id);
+// Data: data/repositories.json (build snapshot), assets/manifest.json (icons, artwork),
+// data/runtimes.json (optional, browser-runnable demos). On every load the public repository
+// list is revalidated live against the GitHub API (ETag; 304s are free) and replaces the
+// snapshot. Tiles and the carousel open the dedicated, shareable page repo.html?name=<repo>.
+import { owner, byId, make, own, repoPageUrl, applyRepoPalette, dateLabel, exactDate, toDate, loadManifest, artworkFor, repoArt,
+  gh, readStore, writeStore, describeError, describeSource } from './core.js';
+import { isPublicRepo, pickListRepo } from './github-data.js';
+
 const grid = byId('grid');
 const query = byId('search');
 const sort = byId('sort');
 const refresh = byId('refresh');
 const dialog = byId('detail');
 const detailBody = byId('detail-body');
-const dateLabel = new Intl.DateTimeFormat('en-US', {month:'short',day:'numeric',year:'numeric',});
-const exactDate = new Intl.DateTimeFormat('en-US', {month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
-const palette = {
-  'Python':['#f3eedc','#735d24'],
-  'C#':['#eaf0e7','#35634c'],
-  'Jupyter Notebook':['#f5eae3','#905537'],
-  'Java':['#e9eff4','#426178'],
-  'JavaScript':['#f3eedc','#735d24'],
-  'Kotlin':['#efeaf4','#6a5381'],
-  'F#':['#e6f0ed','#3b695f']
-};
-const fallbackGlyph = 'M5 4h14v16H5z M8 4v16 M11 8h5 M11 12h5';
-let repositoryArtwork = {};
-let repositoryIcons = {};
-let demos = {};
-let fallbackIcon = 'assets/icons/repo.svg';
-const iconPaths = new Map();
-let readmeCache = Promise.resolve({});
+const statusLine = byId('catalog-status');
+let assets = { artwork:{}, icons:{}, demos:{}, fallbackIcon:'assets/icons/repo.svg', iconPaths:new Map() };
+let runtimes = {};
+let repositories = [];
+let carouselRepos = [];
+let carouselIndex = 0;
+let lastRefresh = 0;
+let requestPending = false;
+let openingControl;
+let points;
+let demoCanvas;
+let demoObserver;
+let shown = { source:'snapshot', at:null, error:null };
 
-function make(tag, className, message) {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  if (message !== undefined) element.textContent = message;
-  return element;
-}
-function own(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
-function artworkFor(name) {
-  return own(repositoryArtwork,name) ? repositoryArtwork[name] : null;
-}
-function repoArt(repo, className) {
-  const holder = make('span','repo-art ' + className);
-  holder.setAttribute('aria-hidden','true');
-  const logo = artworkFor(repo.name)?.logo;
-  if (logo) {
-    const image = make('img');
-    image.src = logo;
-    image.alt = '';
-    holder.append(image);
-    return holder;
-  }
-  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('viewBox','0 0 24 24');
-  svg.setAttribute('fill','none');
-  svg.setAttribute('stroke','currentColor');
-  svg.setAttribute('stroke-width','1.65');
-  svg.setAttribute('stroke-linecap','round');
-  svg.setAttribute('stroke-linejoin','round');
-  const path = document.createElementNS(svg.namespaceURI,'path');
-  const icon = own(repositoryIcons,repo.name) ? repositoryIcons[repo.name] : fallbackIcon;
-  path.setAttribute('d',iconPaths.get(icon) || iconPaths.get(fallbackIcon) || fallbackGlyph);
-  svg.append(path);
-  holder.append(svg);
-  return holder;
-}
-
-// Icons are the editable SVG files in assets/icons. Their path data is read once and drawn
-// inline so the stroke follows the repository accent colour (currentColor), as in the design.
-async function loadIcon(url) {
-  try {
-    const response = await fetch(url);
-    if (!response.ok) return;
-    const doc = new DOMParser().parseFromString(await response.text(),'image/svg+xml');
-    const d = [...doc.querySelectorAll('path')].map(path => path.getAttribute('d') || '').filter(Boolean).join(' ');
-    if (d && /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s+-]+$/.test(d)) iconPaths.set(url,d);
-  } catch {}
-}
-function safeRelative(path) {
-  return typeof path === 'string' && /^[A-Za-z0-9._\/-]+$/.test(path) && !path.includes('..') ? path : null;
-}
-async function loadManifest() {
-  try {
-    const response = await fetch('assets/manifest.json');
-    if (!response.ok) throw new Error('manifest');
-    const manifest = await response.json();
-    const base = safeRelative(manifest.pathsRelativeTo) || 'assets/';
-    const local = path => safeRelative(path) ? base + path : null;
-    fallbackIcon = local(manifest.fallbackIcon) || fallbackIcon;
-    for (const [name, entry] of Object.entries(manifest.repositories || {})) {
-      const icon = local(entry.icon);
-      if (icon) repositoryIcons[name] = icon;
-      const art = {};
-      const logo = local(entry.logo?.src);
-      const ui = local(entry.screenshot?.src);
-      if (logo) art.logo = logo;
-      if (ui) art.ui = ui;
-      if (logo || ui) repositoryArtwork[name] = art;
-      if (typeof entry.demoUrl === 'string' && entry.demoUrl.startsWith('https://')) demos[name] = entry.demoUrl;
-    }
-  } catch {}
-  await Promise.all([...new Set([fallbackIcon, ...Object.values(repositoryIcons)])].map(loadIcon));
-}
 function normalizeSnapshotRepo(repo) {
   return {
+    id: repo.id ?? null,
     name: String(repo.name),
     description: repo.description ?? null,
     language: repo.language ?? null,
     pushedAt: repo.pushedAt ?? null,
     archived: Boolean(repo.archived),
-    id: repo.id ?? null,
+    fork: Boolean(repo.fork),
     repositoryUrl: repo.repositoryUrl ?? null,
     documentationUrl: repo.documentationUrl ?? null,
-    defaultBranch: repo.defaultBranch ?? null
+    homepage: repo.homepage ?? null,
+    defaultBranch: repo.defaultBranch ?? null,
+    topics: Array.isArray(repo.topics) ? repo.topics : []
   };
 }
 async function loadSnapshot() {
@@ -122,68 +49,73 @@ async function loadSnapshot() {
     if (!response.ok) throw new Error('snapshot');
     const data = await response.json();
     const list = Array.isArray(data) ? data : data.repositories;
-    if (!Array.isArray(list)) return [];
-    return list.filter(repo => repo && typeof repo.name === 'string' && repo.private !== true).map(normalizeSnapshotRepo);
+    if (!Array.isArray(list)) return { repositories:[], generatedAt:null };
+    return {
+      repositories: list.filter(repo => repo && typeof repo.name === 'string' && repo.private !== true && repo.visibility !== 'private').map(normalizeSnapshotRepo),
+      generatedAt: data.generatedAt ?? null
+    };
   } catch {
-    return [];
+    return { repositories:[], generatedAt:null };
   }
 }
-function loadReadmeCache() {
-  readmeCache = fetch('data/readmes.json')
-    .then(response => response.ok ? response.json() : {})
-    .then(data => data && typeof data === 'object' ? data : {})
-    .catch(() => ({}));
+async function loadRuntimes() {
+  try {
+    const response = await fetch('data/runtimes.json',{cache:'no-cache'});
+    if (!response.ok) return {};
+    const data = await response.json();
+    return data && typeof data.repositories === 'object' && data.repositories ? data.repositories : {};
+  } catch { return {}; }
 }
-
-let repositories = [];
-let carouselRepos = [];
-let carouselIndex = 0;
-let lastRefresh = 0;
-let requestPending = false;
-let activeDetail;
-let openingControl;
-let readmeRequest;
-let points;
-let demoCanvas;
-let demoObserver;
-function githubUrl(value) {
-  return typeof value === 'string' && value.startsWith('https://github.com/') ? value : null;
-}
-function repoLink(repo) { return githubUrl(repo.repositoryUrl) || 'https://github.com/' + owner + '/' + encodeURIComponent(repo.name); }
-function action(label, url) {
-  const anchor = make('a','action secondary',label);
-  const icon = make('span','external');
-  icon.setAttribute('aria-hidden','true');
-  anchor.append(icon);
-  anchor.href = url;
-  anchor.target = '_blank';
-  anchor.rel = 'noopener noreferrer';
-  return anchor;
+function runBadge(name) {
+  const entry = own(runtimes,name) ? runtimes[name] : null;
+  if (entry && ['wasm-console','web-demo','pyodide'].includes(entry.kind)) return 'Runs in browser';
+  if (entry?.kind === 'notebook') return 'Notebooks';
+  if (own(assets.demos,name)) return 'Live demo';
+  return '';
 }
 function compareByPush(a,b) {
-  if (a.pushedAt && !b.pushedAt) return -1;
-  if (!a.pushedAt && b.pushedAt) return 1;
-  return (b.pushedAt || '').localeCompare(a.pushedAt || '') || a.name.localeCompare(b.name);
+  const left = toDate(a.pushedAt), right = toDate(b.pushedAt);
+  if (left && !right) return -1;
+  if (!left && right) return 1;
+  return ((right?.getTime() || 0) - (left?.getTime() || 0)) || a.name.localeCompare(b.name);
 }
-function applyRepoPalette(element, repo) {
-  const [base, accent] = palette[repo?.language] || ['#f0f2ec','#4d6355'];
-  element.style.setProperty('--tile',base);
-  element.style.setProperty('--mark',accent);
+
+// Search, sort and scroll survive a round trip to a repository page.
+const stateKey = 'index-state';
+function rememberIndexState(name) {
+  writeStore(stateKey,{query:query.value,sort:sort.value,scrollY:Math.round(window.scrollY),name:name || null,at:Date.now()},sessionStorage);
 }
+function restoreIndexState() {
+  const navigation = performance.getEntriesByType?.('navigation')?.[0];
+  const returning = navigation?.type === 'back_forward' || readStore('returning',sessionStorage);
+  writeStore('returning',false,sessionStorage);
+  const state = readStore(stateKey,sessionStorage);
+  if (!returning || !state || Date.now() - state.at > 6 * 3600 * 1000) return null;
+  if (typeof state.query === 'string') query.value = state.query;
+  if (state.sort === 'name' || state.sort === 'recent') sort.value = state.sort;
+  return state;
+}
+function applyReturnFocus(state) {
+  if (!state) return;
+  const tile = state.name ? grid.querySelector('[data-repo="' + CSS.escape(state.name) + '"]') : null;
+  if (Number.isFinite(state.scrollY)) window.scrollTo({top:state.scrollY,behavior:'instant'});
+  tile?.focus({preventScroll:true});
+}
+
 function drawCatalog() {
   const term = query.value.trim().toLowerCase();
-  const shown = repositories.filter(repo => [repo.name,repo.description,repo.language].some(value => value && value.toLowerCase().includes(term)));
-  shown.sort(sort.value === 'name'
-    ? (a,b) => a.name.localeCompare(b.name)
-    : compareByPush);
-  byId('count').textContent = term ? shown.length + ' / ' + repositories.length : repositories.length;
+  const visible = repositories.filter(repo => [repo.name,repo.description,repo.language,...(repo.topics || [])].some(value => value && value.toLowerCase().includes(term)));
+  visible.sort(sort.value === 'name' ? (a,b) => a.name.localeCompare(b.name) : compareByPush);
+  byId('count').textContent = term ? visible.length + ' / ' + repositories.length : repositories.length;
+  const focusedName = document.activeElement?.closest?.('.tile')?.dataset.repo;
   grid.replaceChildren();
-  if (!shown.length) grid.append(make('p','empty',repositories.length ? 'No repositories match your search.' : 'No public repositories to show yet.'));
-  for (const repo of shown) {
-    const tile = make('button','tile');
-    tile.type = 'button';
-    applyRepoPalette(tile,repo);
-    const screenshot = artworkFor(repo.name)?.ui;
+  if (!visible.length) grid.append(make('p','empty',repositories.length ? 'No repositories match your search.' : 'No public repositories to show yet.'));
+  for (const repo of visible) {
+    const tile = make('a','tile');
+    tile.href = repoPageUrl(repo.name);
+    tile.dataset.repo = repo.name;
+    applyRepoPalette(tile,repo.language);
+    const screenshot = artworkFor(assets,repo.name)?.ui;
     if (screenshot) {
       const image = make('img','tile-screenshot');
       image.src = screenshot;
@@ -199,76 +131,88 @@ function drawCatalog() {
     const iconRow = make('span','tile-icon-row');
     const emblem = make('span','repo-icon');
     emblem.setAttribute('aria-hidden','true');
-    emblem.append(repoArt(repo,''));
+    emblem.append(repoArt(assets,repo.name));
     iconRow.append(emblem);
-    if (own(demos,repo.name)) iconRow.append(make('span','preview-badge','Live demo'));
+    const badge = runBadge(repo.name);
+    if (badge) iconRow.append(make('span','preview-badge',badge));
+    if (repo.archived) iconRow.append(make('span','preview-badge muted','Archived'));
     const description = make('span','tile-desc',repo.description || 'No description provided.');
     const metadata = make('span','tile-bottom');
     metadata.append(make('span','tile-language',repo.language || 'No language listed'));
-    if (repo.pushedAt && !Number.isNaN(Date.parse(repo.pushedAt))) {
-      const date = make('time','',dateLabel.format(new Date(repo.pushedAt)));
+    const pushed = toDate(repo.pushedAt);
+    if (pushed) {
+      const date = make('time','',dateLabel.format(pushed));
       date.dateTime = repo.pushedAt;
-      date.title = exactDate.format(new Date(repo.pushedAt));
+      date.title = exactDate.format(pushed);
       metadata.append(date);
     } else {
       metadata.append(make('span','unknown','No push date'));
     }
     tile.append(top,iconRow,description,metadata);
-    tile.addEventListener('click',() => showRepository(repo,tile));
+    tile.addEventListener('click',() => rememberIndexState(repo.name));
     grid.append(tile);
   }
+  if (focusedName) grid.querySelector('[data-repo="' + CSS.escape(focusedName) + '"]')?.focus({preventScroll:true});
 }
 function catalogKey(list) {
-  return JSON.stringify(list.map(repo => [repo.name,repo.description,repo.language,repo.pushedAt,repo.archived,repo.repositoryUrl,repo.defaultBranch]));
+  return JSON.stringify(list.map(repo => [repo.name,repo.description,repo.language,repo.pushedAt,repo.archived,repo.repositoryUrl,repo.defaultBranch,repo.topics]));
+}
+function paintStatus() {
+  const parts = [describeSource(shown.source,shown.at)];
+  if (shown.error) parts.push(describeError(shown.error));
+  statusLine.textContent = parts.join(' · ');
+  statusLine.title = shown.at ? exactDate.format(new Date(shown.at)) : '';
+  statusLine.dataset.source = shown.source;
+  statusLine.classList.toggle('is-warning',Boolean(shown.error));
+}
+function replaceCatalog(list) {
+  if (catalogKey(list) === catalogKey(repositories)) {
+    repositories = list;
+    return;
+  }
+  repositories = list;
+  drawCatalog();
+  syncCarousel();
 }
 async function syncCatalog() {
   if (requestPending) return;
   requestPending = true;
   refresh.disabled = true;
-  byId('catalog-status').textContent = 'Checking GitHub…';
+  refresh.setAttribute('aria-busy','true');
+  statusLine.textContent = 'Checking GitHub…';
   try {
     const all = [];
+    let source = 'live', fetchedAt = Date.now(), error = null;
     for (let page = 1; page <= 50; page++) {
-      const url = api + '/users/' + owner + '/repos?type=owner&sort=full_name&per_page=100&page=' + page;
-      const response = await fetch(url,{cache:'no-store',headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(8000)});
-      if (!response.ok) throw new Error('GitHub request failed');
-      const batch = await response.json();
-      if (!Array.isArray(batch)) throw new Error('Invalid GitHub response');
-      all.push(...batch.filter(repo => repo && repo.private === false && (!repo.visibility || repo.visibility === 'public')));
-      if (batch.length < 100) break;
+      const result = await gh('/users/' + owner + '/repos?type=owner&sort=full_name&per_page=100&page=' + page,{
+        pick: batch => {
+          if (!Array.isArray(batch)) throw new Error('Invalid GitHub response');
+          return { count: batch.length, items: batch.filter(isPublicRepo).map(pickListRepo) };
+        }
+      });
+      if (result.source !== 'live') { source = 'cached'; error = result.error; }
+      fetchedAt = Math.min(fetchedAt,result.fetchedAt || fetchedAt);
+      all.push(...result.data.items);
+      if (result.data.count < 100) break;
     }
-    const activeTile = document.activeElement?.closest('.tile');
-    const activeName = activeTile?.querySelector('.tile-name').textContent;
+    if (source !== 'live') throw error || new Error('GitHub request failed');
     const previousDocs = new Map(repositories.map(repo => [repo.name,repo.documentationUrl]));
-    const latest = Array.from(new Map(all.map(repo => [repo.id, {
-      name:repo.name,
-      description:repo.description ?? null,
-      language:repo.language ?? null,
-      pushedAt:repo.pushed_at ?? null,
-      archived:Boolean(repo.archived),
-      id:repo.id,
-      repositoryUrl:githubUrl(repo.html_url),
-      documentationUrl:previousDocs.get(repo.name) ?? null,
-      defaultBranch:repo.default_branch ?? null
-    }])).values());
-    if (catalogKey(latest) !== catalogKey(repositories)) {
-      repositories = latest;
-      drawCatalog();
-      syncCarousel();
-      if (activeName) [...grid.children].find(tile => tile.querySelector('.tile-name')?.textContent === activeName)?.focus();
-    }
-    lastRefresh = Date.now();
-    byId('catalog-status').textContent = 'Synced with GitHub';
-  } catch {
-    lastRefresh = Date.now();
-    byId('catalog-status').textContent = 'GitHub unavailable · showing saved data';
+    const latest = Array.from(new Map(all.filter(repo => isPublicRepo({...repo,private:false})).map(repo => [repo.id ?? repo.name,{...repo,documentationUrl:previousDocs.get(repo.name) ?? null}])).values());
+    writeStore('catalog',{repositories:latest,fetchedAt:Date.now()});
+    replaceCatalog(latest);
+    shown = { source:'live', at:Date.now(), error:null };
+  } catch (error) {
+    // Keep what is on screen (cached list or bundled snapshot) and say why.
+    shown = { ...shown, error };
   } finally {
+    lastRefresh = Date.now();
+    paintStatus();
     refresh.disabled = false;
+    refresh.removeAttribute('aria-busy');
     requestPending = false;
   }
 }
-function openDetail(key, title, kicker, control) {
-  activeDetail = key;
+function openDetail(title, kicker, control) {
   openingControl = control;
   byId('detail-title').textContent = title;
   byId('detail-kicker').textContent = kicker;
@@ -277,183 +221,6 @@ function openDetail(key, title, kicker, control) {
   scheduleSlide();
 }
 
-// Builds README DOM from a supported Markdown subset. Text is only ever assigned through
-// text nodes; raw HTML is dropped and only http(s) links (resolved against the README) survive.
-function renderReadme(target, text, baseUrl) {
-  target.replaceChildren();
-  if (!text.trim()) {
-    target.textContent = 'The README is empty.';
-    return;
-  }
-  let paragraph = [];
-  let list;
-  let fence;
-  let codeLines = [];
-  const source = text.replace(/<!--[\s\S]*?-->/g,'').split(/\r?\n/);
-  const definition = /^\s{0,3}\[([^\]]+)\]:\s*<?([^\s>]+)>?(?:\s+["'(].*)?$/;
-  const references = new Map();
-  {
-    let open = null;
-    for (const rawLine of source) {
-      const marker = rawLine.trim().match(/^(\x60{3,}|~{3,})/)?.[1];
-      if (open) { if (marker?.[0] === open[0] && marker.length >= open.length && rawLine.trim() === marker) open = null; continue; }
-      if (marker) { open = marker; continue; }
-      const found = rawLine.match(definition);
-      if (found && !references.has(found[1].toLowerCase())) references.set(found[1].toLowerCase(),found[2]);
-    }
-  }
-  function inline(target, value) {
-    // Images are shown by their alt text (inline and reference forms), so badges collapse to labels.
-    value = value.replace(/!\[([^\]]*)\](?:\([^)\s]*(?:\s+"[^"]*")?\)|\[[^\]]*\])/g,'$1');
-    const pattern = /\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)|\x60([^\x60]+)\x60|\*\*([^*]+)\*\*|\[([^\]]+)\]\[([^\]]*)\]/g;
-    let cursor = 0;
-    for (const match of value.matchAll(pattern)) {
-      target.append(value.slice(cursor,match.index));
-      cursor = match.index + match[0].length;
-      if (match[3]) { target.append(make('code','',match[3])); continue; }
-      if (match[4]) { target.append(make('strong','',match[4])); continue; }
-      const label = match[5] !== undefined ? match[5] : match[1];
-      const href = match[5] !== undefined ? references.get((match[6] || match[5]).toLowerCase()) : match[2];
-      if (!href) { target.append(match[0]); continue; }
-      try {
-        const resolved = new URL(href,baseUrl);
-        if (['https:','http:'].includes(resolved.protocol) && label) {
-          const link = make('a','',label);
-          link.href = resolved.href;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          target.append(link);
-        } else target.append(label);
-      } catch { target.append(label); }
-    }
-    target.append(value.slice(cursor));
-  }
-  const stripTags = value => value.replace(/<\/?(?:[a-z][a-z0-9]*)(?:\s[^>]*)?\s*\/?>/gi,'');
-  function flushParagraph() {
-    if (!paragraph.length) return;
-    const block = make('p');
-    inline(block,paragraph.join(' '));
-    target.append(block);
-    paragraph = [];
-  }
-  function flushCode() {
-    const block = make('pre');
-    block.append(make('code','',codeLines.join('\n')));
-    target.append(block);
-    codeLines = [];
-    fence = null;
-  }
-  for (const rawLine of source) {
-    const line = rawLine.trim();
-    const marker = line.match(/^(\x60{3,}|~{3,})/)?.[1];
-    if (fence) {
-      if (marker?.[0] === fence[0] && marker.length >= fence.length && line === marker) flushCode();
-      else codeLines.push(rawLine);
-      continue;
-    }
-    if (marker) {
-      flushParagraph();
-      list = null;
-      fence = marker;
-      continue;
-    }
-    if (definition.test(rawLine)) continue;
-    if (/^(?:-\s*){3,}$|^(?:\*\s*){3,}$|^(?:_\s*){3,}$/.test(line)) {
-      flushParagraph();
-      list = null;
-      target.append(make('hr'));
-      continue;
-    }
-    const heading = line.match(/^(#{1,6})\s+(.+?)\s*#*$/);
-    const item = line.match(/^([-+*]|\d+\.)\s+(.+)$/);
-    if (heading) {
-      flushParagraph();
-      list = null;
-      const block = make('h' + Math.min(6,3+heading[1].length));
-      inline(block,stripTags(heading[2]));
-      target.append(block);
-    } else if (item) {
-      flushParagraph();
-      const tag = /^\d/.test(item[1]) ? 'ol' : 'ul';
-      if (list?.localName !== tag) {
-        list = make(tag);
-        target.append(list);
-      }
-      const entry = make('li');
-      inline(entry,stripTags(item[2]));
-      list.append(entry);
-    } else if (line) {
-      list = null;
-      const cleanLine = stripTags(line);
-      if (cleanLine) paragraph.push(cleanLine);
-    } else {
-      flushParagraph();
-      list = null;
-    }
-  }
-  if (fence) flushCode();
-  flushParagraph();
-}
-function demoFrame(name, preview) {
-  // Cross-origin demos keep the prototype sandbox. A demo served from this site's own origin is
-  // given an opaque origin (no allow-same-origin) so it can never script this page.
-  const sameOrigin = new URL(preview).origin === location.origin;
-  const frame = make('iframe','demo-frame');
-  frame.src = preview;
-  frame.title = name + ' project preview';
-  frame.loading = 'lazy';
-  frame.referrerPolicy = 'no-referrer';
-  frame.setAttribute('sandbox',sameOrigin ? 'allow-scripts allow-popups allow-popups-to-escape-sandbox' : 'allow-scripts allow-same-origin');
-  return frame;
-}
-async function showRepository(repo, control) {
-  const name = repo.name;
-  const url = repoLink(repo);
-  const kicker = [owner,repo.language,repo.archived ? 'Archived' : '',repo.pushedAt ? 'Last pushed ' + exactDate.format(new Date(repo.pushedAt)) : ''].filter(Boolean).join('  /  ');
-  openDetail(name,name,kicker,control);
-  detailBody.append(make('p','',repo.description || 'No description provided.'));
-  const links = make('div','actions');
-  const documentation = action('Documentation',githubUrl(repo.documentationUrl) || url + '#readme');
-  links.append(action('View repository',url),documentation);
-  detailBody.append(links);
-  if (own(demos,name)) {
-    const preview = demos[name];
-    links.append(action('Open full demo',preview));
-    detailBody.append(make('h3','','Project preview'),demoFrame(name,preview));
-  }
-  detailBody.append(make('hr','rule'),make('h3','','README'));
-  const readme = make('div','readme');
-  readme.textContent = 'Loading README…';
-  readme.tabIndex = 0;
-  detailBody.append(readme);
-  const controller = new AbortController();
-  readmeRequest?.abort();
-  readmeRequest = controller;
-  const readmes = await readmeCache;
-  if (activeDetail !== name || controller.signal.aborted) return;
-  const cached = own(readmes,name) && typeof readmes[name]?.text === 'string' ? readmes[name] : null;
-  const cachedUrl = githubUrl(cached?.url);
-  if (cachedUrl && cachedUrl.startsWith(url + '/')) documentation.href = cachedUrl;
-  if (cached?.text) renderReadme(readme,cached.text,documentation.href);
-  try {
-    const response = await fetch(api + '/repos/' + owner + '/' + encodeURIComponent(name) + '/readme',{headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.any([controller.signal,AbortSignal.timeout(8000)])});
-    if (response.status === 404) {
-      if (activeDetail === name) readme.textContent = 'No root README found.';
-      return;
-    }
-    if (!response.ok) throw new Error('README request failed');
-    const file = await response.json();
-    if (activeDetail !== name || controller.signal.aborted) return;
-    if (file.html_url?.startsWith(url + '/')) documentation.href = file.html_url;
-    if (file.encoding !== 'base64' || typeof file.content !== 'string') throw new Error('README content unavailable');
-    const bytes = Uint8Array.from(atob(file.content.replace(/\s/g,'')),character => character.charCodeAt(0));
-    renderReadme(readme,new TextDecoder().decode(bytes),documentation.href);
-  } catch {
-    if (!controller.signal.aborted && activeDetail === name && !cached?.text) {
-      readme.textContent = 'README unavailable here. Use Documentation to check on GitHub.';
-    }
-  }
-}
 const initialPoints = [[.05,.13],[.18,.39],[.25,.05],[.43,.25],[.57,.06],[.67,.34],[.83,.14],[.97,.33],[.10,.79],[.28,.87],[.40,.61],[.55,.85],[.72,.71],[.89,.92],[.93,.62],[.57,.48]];
 const colors = ['#d1e2cf','#e5ead7','#bcd8c7','#b5d0b9','#e9ebdb','#d2e6d5','#c2d7bd','#e3eddd','#b9d1c2','#dfe8d1','#c6ddce','#ebebd2','#afcbbc','#cadbc3','#dce9df','#dce5c5'];
 function clipCell(vertices, site, other) {
@@ -514,7 +281,7 @@ function demoButton(label, handler) {
   return control;
 }
 function showDemo(event) {
-  openDetail(Symbol('demo'),'Voronoi diagram','Interactive example',event.currentTarget);
+  openDetail('Voronoi diagram','Interactive example',event.currentTarget);
   detailBody.append(make('p','','Each region contains the locations closest to its point. Click the diagram or choose Add point to see the regions recalculate.'));
   points = initialPoints.slice();
   demoCanvas = make('canvas','demo-canvas');
@@ -547,10 +314,9 @@ function showDemo(event) {
   demoObserver.observe(demoCanvas);
   update();
 }
+
 dialog.addEventListener('click',event => { if (event.target === dialog) dialog.close(); });
 dialog.addEventListener('close',() => {
-  activeDetail = null;
-  readmeRequest?.abort();
   demoObserver?.disconnect();
   detailBody.replaceChildren();
   if (openingControl?.isConnected) openingControl.focus();
@@ -577,9 +343,9 @@ function paintCarousel() {
   const repo = carouselRepos[carouselIndex];
   hero.replaceChildren();
   featureIcon.replaceChildren();
-  applyRepoPalette(slide,repo);
-  if (repo) featureIcon.append(repoArt(repo,''));
-  const preview = repo ? artworkFor(repo.name)?.ui : null;
+  applyRepoPalette(slide,repo?.language);
+  if (repo) featureIcon.append(repoArt(assets,repo.name));
+  const preview = repo ? artworkFor(assets,repo.name)?.ui : null;
   hero.parentElement.classList.toggle('has-ui',Boolean(preview));
   if (!preview) return;
   const product = make('div','product-preview');
@@ -597,9 +363,16 @@ function showSlide(index, announce = true) {
   byId('feature-title').textContent = name;
   byId('feature-language').textContent = repo?.language || 'Public repositories';
   byId('feature-description').textContent = repo?.description || (repo ? 'No description provided.' : 'Check GitHub again to load public projects.');
-  byId('feature-meta').textContent = repo?.pushedAt ? 'Last pushed ' + dateLabel.format(new Date(repo.pushedAt)) : '';
+  byId('feature-meta').textContent = toDate(repo?.pushedAt) ? 'Last pushed ' + dateLabel.format(toDate(repo.pushedAt)) : '';
   byId('carousel-position').textContent = (total ? carouselIndex+1 : 0) + ' / ' + total;
-  featureOpen.disabled = !repo;
+  if (repo) {
+    featureOpen.href = repoPageUrl(repo.name);
+    featureOpen.removeAttribute('aria-disabled');
+    featureOpen.setAttribute('aria-label','View project ' + repo.name);
+  } else {
+    featureOpen.removeAttribute('href');
+    featureOpen.setAttribute('aria-disabled','true');
+  }
   previous.disabled = next.disabled = rotation.disabled = total < 2;
   jump.disabled = !total;
   jump.value = repo?.name || '';
@@ -661,7 +434,7 @@ rotation.addEventListener('click',() => {
   rotation.setAttribute('aria-label',autoplay ? 'Pause carousel' : 'Play carousel');
   scheduleSlide();
 });
-featureOpen.addEventListener('click',() => { if (carouselRepos[carouselIndex]) showRepository(carouselRepos[carouselIndex],featureOpen); });
+featureOpen.addEventListener('click',() => { if (carouselRepos[carouselIndex]) rememberIndexState(carouselRepos[carouselIndex].name); });
 carousel.addEventListener('keydown',event => {
   if (event.target === jump || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || carouselRepos.length < 2) return;
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -696,21 +469,39 @@ viewport.addEventListener('touchcancel',() => {
   swipeStart = null;
   scheduleSlide();
 },{passive:true});
+
 query.addEventListener('input',drawCatalog);
 sort.addEventListener('change',drawCatalog);
 refresh.addEventListener('click',syncCatalog);
 document.addEventListener('visibilitychange',() => {
   scheduleSlide();
-  if (!document.hidden && Date.now()-lastRefresh > 300000) syncCatalog();
+  if (!document.hidden && Date.now()-lastRefresh > 60000) syncCatalog();
 });
+window.addEventListener('pagehide',() => rememberIndexState(document.activeElement?.closest?.('.tile')?.dataset.repo));
+window.addEventListener('pageshow',event => {
+  if (event.persisted && Date.now()-lastRefresh > 60000) syncCatalog();
+});
+window.setInterval(() => { if (!requestPending && !document.hidden) paintStatus(); },30000);
 
 async function start() {
-  const [snapshot] = await Promise.all([loadSnapshot(), loadManifest()]);
-  repositories = snapshot;
+  const restored = restoreIndexState();
+  const [snapshot, loadedAssets, loadedRuntimes] = await Promise.all([loadSnapshot(), loadManifest(), loadRuntimes()]);
+  assets = loadedAssets;
+  runtimes = loadedRuntimes;
+  const snapshotAt = toDate(snapshot.generatedAt)?.getTime() || 0;
+  const cached = readStore('catalog');
+  if (cached && Array.isArray(cached.repositories) && cached.fetchedAt > snapshotAt) {
+    const docs = new Map(snapshot.repositories.map(repo => [repo.name,repo.documentationUrl]));
+    repositories = cached.repositories.filter(repo => repo && typeof repo.name === 'string').map(repo => ({...normalizeSnapshotRepo(repo),documentationUrl:docs.get(repo.name) ?? null}));
+    shown = { source:'cached', at:cached.fetchedAt, error:null };
+  } else {
+    repositories = snapshot.repositories;
+    shown = { source:'snapshot', at:snapshotAt || null, error:null };
+  }
   syncCarousel();
   drawCatalog();
-  loadReadmeCache();
+  paintStatus();
+  applyReturnFocus(restored);
   syncCatalog();
 }
 start();
-})();
