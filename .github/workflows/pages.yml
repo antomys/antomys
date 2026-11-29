@@ -1,0 +1,65 @@
+name: Deploy repository index
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'scripts/update-repository-data.mjs'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+  schedule:
+    # Daily refresh of the public repository snapshot.
+    - cron: '23 4 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # Rewrites site/data/repositories.json and site/data/readmes.json with allow-listed
+      # public fields only. The token is used for request headers and is never written out.
+      # On API failure the committed snapshot is kept.
+      - name: Refresh public repository snapshot
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/update-repository-data.mjs
+
+      - name: Check published files for private data or credentials
+        run: |
+          if grep -rIlE '(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})' site; then
+            echo "::error::Credential-like value found in site/"; exit 1
+          fi
+          node -e "const d=require('./site/data/repositories.json'); if (d.repositories.some(r => r.private || r.visibility === 'private')) { console.error('private repository in snapshot'); process.exit(1); } console.log(d.repositories.length + ' public repositories');"
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

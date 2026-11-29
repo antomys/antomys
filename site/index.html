@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; frame-src https://antomys.github.io; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="Browse antomys’s public repositories in a project carousel and searchable tile grid.">
+<title>Repository Index · antomys</title>
+<link rel="icon" href="assets/icons/repo.svg" type="image/svg+xml">
+<link rel="preload" href="data/repositories.json" as="fetch" crossorigin="anonymous">
+<link rel="preload" href="assets/manifest.json" as="fetch" crossorigin="anonymous">
+<link rel="stylesheet" href="css/styles.css">
+<script src="js/app.js" defer></script>
+</head>
+<body>
+<header class="header">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Repository Index home"><span class="logo" aria-hidden="true">[ ]</span> antomys / index</a>
+    <a class="profile" href="https://github.com/antomys" target="_blank" rel="noopener noreferrer">GitHub profile <span class="external" aria-hidden="true"></span></a>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro" aria-labelledby="page-title">
+    <h1 id="page-title">Repository index</h1>
+    <p>Public projects by Ihor Volokhovych.</p>
+  </section>
+  <section id="repository-carousel" aria-label="Repository previews" aria-roledescription="carousel">
+    <div class="carousel-viewport">
+      <div class="hero" id="carousel-slide" role="group" aria-roledescription="slide" aria-labelledby="feature-title">
+        <div class="hero-copy">
+          <span class="tag" id="feature-language"></span>
+          <div class="feature-heading">
+            <span class="feature-icon" id="feature-icon" aria-hidden="true"></span>
+            <h2 id="feature-title"></h2>
+          </div>
+          <p id="feature-description"></p>
+          <button class="button primary" id="feature-open" type="button">View project <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="hero-art">
+          <div id="hero-art" class="art-panel" aria-hidden="true"></div>
+          <span class="hero-meta" id="feature-meta"></span>
+        </div>
+      </div>
+    </div>
+    <div class="carousel-toolbar">
+      <div class="carousel-nav">
+        <button class="carousel-step" id="carousel-prev" type="button" aria-label="Previous repository">←</button>
+        <span class="carousel-position" id="carousel-position" aria-hidden="true"></span>
+        <button class="carousel-step" id="carousel-next" type="button" aria-label="Next repository">→</button>
+        <button class="carousel-step carousel-toggle" id="carousel-toggle" type="button" aria-label="Pause carousel">Pause</button>
+        <span class="visually-hidden" id="carousel-announcement" role="status"></span>
+      </div>
+      <div class="carousel-extras">
+        <select class="carousel-jump" id="carousel-jump" aria-label="Jump to repository"></select>
+        <button class="example-link" id="open-demo" type="button">Voronoi demo</button>
+      </div>
+    </div>
+  </section>
+  <section class="catalog" aria-labelledby="catalog-title">
+    <div class="catalog-bar">
+      <div class="catalog-title"><h2 id="catalog-title">Repositories</h2><span class="count" id="count"></span></div>
+      <div class="controls">
+        <label class="search"><input id="search" type="search" placeholder="Find a repository" aria-label="Find a repository" autocomplete="off"></label>
+        <select id="sort" aria-label="Sort repositories"><option value="recent">Last pushed</option><option value="name">Name A–Z</option></select>
+        <button id="refresh" title="Refresh from GitHub" aria-label="Refresh from GitHub">↻</button>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="catalog-status"><span id="catalog-status" role="status"></span><span>Dates reflect the last push</span></div>
+  </section>
+</main>
+<footer><div class="wrap"><span>Repository Index</span><span>Public GitHub data · published with GitHub Pages</span></div></footer>
+<dialog id="detail" aria-labelledby="detail-title">
+  <div class="detail-head">
+    <p class="detail-kicker" id="detail-kicker"></p>
+    <h2 id="detail-title"></h2>
+    <form method="dialog"><button class="close" aria-label="Close details" autofocus>×</button></form>
+  </div>
+  <div class="detail-body" id="detail-body"></div>
+</dialog>
+</body>
+</html>
