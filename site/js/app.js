@@ -11,8 +11,6 @@ const grid = byId('grid');
 const query = byId('search');
 const sort = byId('sort');
 const refresh = byId('refresh');
-const dialog = byId('detail');
-const detailBody = byId('detail-body');
 const statusLine = byId('catalog-status');
 let assets = { artwork:{}, icons:{}, demos:{}, fallbackIcon:'assets/icons/repo.svg', iconPaths:new Map() };
 let runtimes = {};
@@ -21,10 +19,6 @@ let carouselRepos = [];
 let carouselIndex = 0;
 let lastRefresh = 0;
 let requestPending = false;
-let openingControl;
-let points;
-let demoCanvas;
-let demoObserver;
 let shown = { source:'snapshot', at:null, error:null };
 
 function normalizeSnapshotRepo(repo) {
@@ -247,118 +241,6 @@ async function syncCatalog() {
     requestPending = false;
   }
 }
-function openDetail(title, kicker, control) {
-  openingControl = control;
-  byId('detail-title').textContent = title;
-  byId('detail-kicker').textContent = kicker;
-  detailBody.replaceChildren();
-  if (!dialog.open) dialog.showModal();
-  scheduleSlide();
-}
-
-const initialPoints = [[.05,.13],[.18,.39],[.25,.05],[.43,.25],[.57,.06],[.67,.34],[.83,.14],[.97,.33],[.10,.79],[.28,.87],[.40,.61],[.55,.85],[.72,.71],[.89,.92],[.93,.62],[.57,.48]];
-const colors = ['#d1e2cf','#e5ead7','#bcd8c7','#b5d0b9','#e9ebdb','#d2e6d5','#c2d7bd','#e3eddd','#b9d1c2','#dfe8d1','#c6ddce','#ebebd2','#afcbbc','#cadbc3','#dce9df','#dce5c5'];
-function clipCell(vertices, site, other) {
-  const [dx,dy] = [other[0]-site[0],other[1]-site[1]];
-  const middle = [(site[0]+other[0])/2,(site[1]+other[1])/2];
-  const distance = point => (point[0]-middle[0])*dx + (point[1]-middle[1])*dy;
-  return vertices.flatMap((end,index) => {
-    const start = vertices[(index+vertices.length-1)%vertices.length];
-    const a = distance(start), b = distance(end);
-    const result = [];
-    if ((a <= 0) !== (b <= 0)) {
-      const portion = a/(a-b);
-      result.push([start[0]+(end[0]-start[0])*portion,start[1]+(end[1]-start[1])*portion]);
-    }
-    if (b <= 0) result.push(end);
-    return result;
-  });
-}
-function drawVoronoi(canvas, normalized, cellColors = colors, lineColor = '#537663') {
-  const {width,height} = canvas.getBoundingClientRect();
-  if (!width || !height) return;
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = Math.round(width*dpr);
-  canvas.height = Math.round(height*dpr);
-  const ctx = canvas.getContext('2d');
-  ctx.scale(dpr,dpr);
-  const sites = normalized.map(([x,y]) => [x*width,y*height]);
-  for (let index=0; index<sites.length; index++) {
-    const site = sites[index];
-    let cell = [[0,0],[width,0],[width,height],[0,height]];
-    for (const other of sites) {
-      if (other !== site) cell = clipCell(cell,site,other);
-    }
-    if (!cell.length) continue;
-    ctx.beginPath();
-    cell.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
-    ctx.closePath();
-    ctx.fillStyle = cellColors[index%cellColors.length];
-    ctx.fill();
-    ctx.strokeStyle = lineColor;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
-  for (const [x,y] of sites) {
-    ctx.beginPath();
-    ctx.arc(x,y,3.15,0,Math.PI*2);
-    ctx.fillStyle = '#244737';
-    ctx.fill();
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = '#f3f8e8';
-    ctx.stroke();
-  }
-}
-function demoButton(label, handler) {
-  const control = make('button','button secondary',label);
-  control.type = 'button';
-  control.addEventListener('click',handler);
-  return control;
-}
-function showDemo(event) {
-  openDetail('Voronoi diagram','Interactive example',event.currentTarget);
-  detailBody.append(make('p','','Each region contains the locations closest to its point. Click the diagram or choose Add point to see the regions recalculate.'));
-  points = initialPoints.slice();
-  demoCanvas = make('canvas','demo-canvas');
-  demoCanvas.setAttribute('role','img');
-  demoCanvas.setAttribute('aria-label','Voronoi diagram based on points. Use the buttons below to change it.');
-  const controls = make('div','demo-controls');
-  const count = make('span');
-  count.setAttribute('role','status');
-  const update = () => {
-    drawVoronoi(demoCanvas,points);
-    count.textContent = points.length + ' points' + (points.length >= 64 ? ' · limit reached' : '');
-  };
-  const add = (x,y) => {
-    if (points.length >= 64) return;
-    if (points.some(([px,py]) => Math.hypot(px-x,py-y) < .005)) return;
-    points.push([x,y]);
-    update();
-  };
-  const random = () => .04 + Math.random()*.92;
-  demoCanvas.addEventListener('click',event => {
-    const bounds = demoCanvas.getBoundingClientRect();
-    add((event.clientX-bounds.left)/bounds.width,(event.clientY-bounds.top)/bounds.height);
-  });
-  controls.append(demoButton('Add point',() => add(random(),random())),
-    demoButton('Shuffle',() => { points = Array.from({length:16},() => [random(),random()]); update(); }),
-    demoButton('Reset',() => { points = initialPoints.slice(); update(); }),count);
-  detailBody.append(demoCanvas,controls);
-  demoObserver?.disconnect();
-  demoObserver = new ResizeObserver(update);
-  demoObserver.observe(demoCanvas);
-  update();
-}
-
-dialog.addEventListener('click',event => { if (event.target === dialog) dialog.close(); });
-dialog.addEventListener('close',() => {
-  demoObserver?.disconnect();
-  detailBody.replaceChildren();
-  if (openingControl?.isConnected) openingControl.focus();
-  else query.focus();
-  scheduleSlide();
-});
-byId('open-demo').addEventListener('click',showDemo);
 const hero = byId('hero-art');
 const carousel = byId('repository-carousel');
 const jump = byId('carousel-jump');
@@ -475,7 +357,7 @@ function moveSlide(index, announce = true) {
 }
 function scheduleSlide() {
   window.clearTimeout(slideTimer);
-  if (!autoplay || swipeStart || document.hidden || dialog.open || carouselRepos.length < 2) return;
+  if (!autoplay || swipeStart || document.hidden || carouselRepos.length < 2) return;
   slideTimer = window.setTimeout(() => moveSlide(carouselIndex+1,false),slideInterval);
 }
 previous.addEventListener('click',() => moveSlide(carouselIndex-1));

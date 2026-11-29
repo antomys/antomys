@@ -44,7 +44,7 @@ a { color: var(--accent) }
 button { cursor: pointer }
 button, a, input, select, summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }
-time, .count, .carousel-position, .tile-bottom, .repo-stats, .file-size, .language-share, .sha, .sync-status, .catalog-status, .hero-meta, .demo-controls span { font-variant-numeric: tabular-nums }
+time, .count, .carousel-position, .tile-bottom, .repo-stats, .file-size, .language-share, .sha, .sync-status, .catalog-status, .hero-meta { font-variant-numeric: tabular-nums }
 .icon { display: block; flex: none; width: 16px; height: 16px }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 [hidden] { display: none !important }
@@ -73,7 +73,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 8px 16px; fle
   transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 .button .icon, .action .icon { width: 14px; height: 14px }
-.button:active, .action:active, .carousel-step:active, .controls button:active, .close:active { transform: scale(.98) }
+.button:active, .action:active, .carousel-step:active, .controls button:active { transform: scale(.98) }
 .primary { background: var(--accent); color: #fff }
 .primary:hover { background: var(--accent-hover) }
 .secondary { border-color: var(--line); background: var(--card); color: var(--ink) }
@@ -146,18 +146,18 @@ main { padding: 48px 0 64px }
   background: var(--card); color: var(--ink);
   transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
-.carousel-step:hover, .carousel-jump:hover, .example-link:hover { background: var(--raised); border-color: rgb(32 43 38 / .2) }
+.carousel-step:hover, .carousel-jump:hover { background: var(--raised); border-color: rgb(32 43 38 / .2) }
 .carousel-step:disabled { opacity: .45; cursor: default }
 .carousel-toggle .icon-play { display: none }
 .carousel-toggle[data-playing="false"] .icon-play { display: block }
 .carousel-toggle[data-playing="false"] .icon-pause { display: none }
 .carousel-position { min-width: 64px; text-align: center; font: 12px var(--mono); color: var(--muted) }
-.carousel-jump, .example-link {
-  min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--card); font-size: 13px;
+/* With the picker as the only control on the right, give it room for long names. */
+.carousel-jump {
+  width: min(288px, 40vw); min-width: 0; min-height: 36px; padding: 0 8px 0 12px; border: 1px solid var(--line); border-radius: var(--r-control);
+  background: var(--card); font-size: 13px; cursor: pointer;
   transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
 }
-.carousel-jump { width: min(224px, 36vw); min-width: 0 }
-.example-link { color: var(--accent); font-weight: 500; white-space: nowrap }
 
 /* ---- Catalog ---- */
 .catalog { margin-top: 40px }
@@ -221,24 +221,6 @@ main { padding: 48px 0 64px }
 .sync-status[data-source="cached"]::before, #catalog-status[data-source="cached"]::before { background: var(--cached) }
 .sync-status[data-source="snapshot"]::before, #catalog-status[data-source="snapshot"]::before, .sync-status[data-source="none"]::before { background: var(--stale) }
 .catalog-status .is-warning, .sync-status.is-warning { color: var(--warn) }
-
-/* ---- Voronoi dialog ---- */
-dialog {
-  width: min(816px, calc(100% - 24px)); max-height: calc(100% - 32px); padding: 0; overscroll-behavior: contain;
-  border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--card); color: var(--ink); box-shadow: 0 8px 24px rgb(0 0 0 / .08);
-}
-dialog::backdrop { background: rgb(32 43 38 / .36) }
-body:has(dialog[open]) { overflow: hidden }
-.detail-head { position: sticky; top: 0; z-index: 1; padding: 20px 72px 20px 28px; border-bottom: 1px solid var(--line); background: var(--raised) }
-.detail-kicker { margin: 0 0 4px; font: 12px var(--mono); color: var(--muted) }
-.detail-head h2 { margin: 0; font-size: clamp(24px, 5vw, 36px); line-height: 1.1; letter-spacing: -.02em; font-weight: 500; overflow-wrap: break-word }
-.close { position: absolute; right: 20px; top: 20px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--card); transition: background-color var(--fast) var(--ease), transform var(--fast) var(--ease) }
-.close:hover { background: var(--raised) }
-.detail-body { padding: 20px 28px 28px }
-.detail-body p { margin: 0 0 16px; color: var(--ink-2) }
-.demo-canvas { display: block; width: 100%; aspect-ratio: 2.1; border: 1px solid var(--line); border-radius: var(--r-control); background: #edf2e9; cursor: crosshair; touch-action: manipulation }
-.demo-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px }
-.demo-controls span { margin-left: auto; font: 12px var(--mono); color: var(--muted) }
 
 /* ---- Repository page ---- */
 .repo-main { padding: 24px 0 64px; outline: none }
@@ -403,7 +385,7 @@ a.file-name:hover { text-decoration: underline }
   .controls { width: 100%; flex-wrap: nowrap }
   .search { flex: 1; min-width: 0 }
   .controls input { width: 100%; min-width: 0 }
-  .controls input, .controls select, .controls button, .carousel-step, .carousel-jump, .example-link { height: 40px; min-height: 40px }
+  .controls input, .controls select, .controls button, .carousel-step, .carousel-jump { height: 40px; min-height: 40px }
   .controls button, .carousel-step { width: 40px }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .repo-hero-copy { padding: 24px 24px 20px }
@@ -417,9 +399,6 @@ a.file-name:hover { text-decoration: underline }
   .page-nav { flex-wrap: nowrap; margin-inline: -16px; padding: 0 16px 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none }
   .page-nav::-webkit-scrollbar { display: none }
   .run-frame { height: 440px }
-  .detail-head { padding: 16px 64px 16px 20px }
-  .close { top: 14px; right: 14px }
-  .detail-body { padding: 16px 20px 24px }
 }
 @media (max-width: 520px) {
   .carousel-toolbar { flex-wrap: wrap }
@@ -441,8 +420,6 @@ a.file-name:hover { text-decoration: underline }
   .markdown-body h3.md-heading { font-size: 21px }
   .language-legend { grid-template-columns: minmax(0, 1fr) }
   .page-nav { margin-inline: -12px; padding-inline: 12px }
-  .detail-head { padding-left: 16px }
-  .detail-body { padding-inline: 16px }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important }
