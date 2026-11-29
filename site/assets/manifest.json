@@ -22,7 +22,14 @@
     },
     "Cifar-mod": {
       "icon": "repo-icons/Cifar-mod.webp",
-      "screenshot": null,
+      "screenshot": {
+        "src": "artwork/Cifar-mod-ui.webp",
+        "sourceUrl": "https://github.com/antomys/Cifar-mod/blob/master/sample_predictions.png",
+        "repositoryUrl": "https://github.com/antomys/Cifar-mod",
+        "width": 900,
+        "height": 360,
+        "provenance": "Project output image sample_predictions.png from the repository (CIFAR-10 predictions of the modified CNN), resized unchanged."
+      },
       "demoUrl": null,
       "iconFallback": "repo-icons/Cifar-mod.png"
     },
@@ -40,7 +47,14 @@
     },
     "Compression-Algorithms": {
       "icon": "repo-icons/Compression-Algorithms.webp",
-      "screenshot": null,
+      "screenshot": {
+        "src": "artwork/Compression-Algorithms-ui.webp",
+        "sourceUrl": "https://github.com/antomys/Compression-Algorithms/tree/master/src/main/Lzw.DemoWithBwt",
+        "repositoryUrl": "https://github.com/antomys/Compression-Algorithms",
+        "width": 900,
+        "height": 444,
+        "provenance": "Real run: src/main/Lzw.DemoWithBwt (retargeted to net9.0 locally) compressing src/test/covid_19_clean_complete.csv with -c, -hc, -bc and -bwtc and verifying -hd; console output rendered unmodified."
+      },
       "demoUrl": null,
       "iconFallback": "repo-icons/Compression-Algorithms.png"
     },
@@ -52,7 +66,14 @@
     },
     "CuriousBenchmarks": {
       "icon": "repo-icons/CuriousBenchmarks.webp",
-      "screenshot": null,
+      "screenshot": {
+        "src": "artwork/CuriousBenchmarks-ui.webp",
+        "sourceUrl": "https://antomys.github.io/CuriousBenchmarks/",
+        "repositoryUrl": "https://github.com/antomys/CuriousBenchmarks",
+        "width": 900,
+        "height": 506,
+        "provenance": "Headless Chrome capture of the live dashboard overview at 1280x720 (https://antomys.github.io/CuriousBenchmarks/)."
+      },
       "demoUrl": "https://antomys.github.io/CuriousBenchmarks/",
       "iconFallback": "repo-icons/CuriousBenchmarks.png"
     },
@@ -76,7 +97,14 @@
     },
     "Face_Recognition": {
       "icon": "repo-icons/Face_Recognition.webp",
-      "screenshot": null,
+      "screenshot": {
+        "src": "artwork/Face_Recognition-ui.webp",
+        "sourceUrl": "https://github.com/antomys/Face_Recognition/blob/master/FaceRecognition.ipynb",
+        "repositoryUrl": "https://github.com/antomys/Face_Recognition",
+        "width": 900,
+        "height": 533,
+        "provenance": "Composed from the notebook FaceRecognition.ipynb: the class-frequency plot output (cropped) and the recorded code and text outputs of the embedding and SVM cells. Face photos omitted."
+      },
       "demoUrl": null,
       "iconFallback": "repo-icons/Face_Recognition.png"
     },
@@ -190,7 +218,14 @@
     },
     "RockPaperScissorsGame": {
       "icon": "repo-icons/RockPaperScissorsGame.webp",
-      "screenshot": null,
+      "screenshot": {
+        "src": "artwork/RockPaperScissorsGame-ui.webp",
+        "sourceUrl": "https://github.com/antomys/RockPaperScissorsGame",
+        "repositoryUrl": "https://github.com/antomys/RockPaperScissorsGame",
+        "width": 900,
+        "height": 521,
+        "provenance": "Real run: Client.exe and Server.exe built from master (retargeted to net9.0 locally) and driven through sign-up, log-in and a bot round in a pseudo-terminal; both terminal screens rendered as is."
+      },
       "demoUrl": null,
       "iconFallback": "repo-icons/RockPaperScissorsGame.png"
     },
