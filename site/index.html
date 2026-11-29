@@ -6,26 +6,30 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Browse antomys’s public repositories in a project carousel and searchable tile grid.">
-<title>Repository Index · antomys</title>
+<meta name="theme-color" content="#f9faf6">
+<meta name="color-scheme" content="light">
+<title>Repository index · antomys</title>
 <link rel="icon" href="assets/icons/repo.svg" type="image/svg+xml">
 <link rel="preload" href="data/repositories.json" as="fetch" crossorigin="anonymous">
 <link rel="preload" href="assets/manifest.json" as="fetch" crossorigin="anonymous">
+<link rel="preconnect" href="https://api.github.com" crossorigin>
 <link rel="modulepreload" href="js/core.js">
 <link rel="modulepreload" href="js/github-data.js">
 <link rel="stylesheet" href="css/styles.css">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
+<a class="skip-link" href="#catalog">Skip to repositories</a>
 <header class="header">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="Repository Index home"><span class="logo" aria-hidden="true">[ ]</span> antomys / index</a>
-    <a class="profile" href="https://github.com/antomys" target="_blank" rel="noopener noreferrer">GitHub profile <span class="external" aria-hidden="true"></span></a>
+    <a class="brand" href="./"><span class="logo" aria-hidden="true">[ ]</span> <span translate="no">antomys</span> / index</a>
+    <a class="profile" href="https://github.com/antomys" target="_blank" rel="noopener noreferrer">GitHub profile <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
   </div>
 </header>
-<main class="wrap">
+<main class="wrap" id="main">
   <section class="intro" aria-labelledby="page-title">
     <h1 id="page-title">Repository index</h1>
-    <p>Public projects by Ihor Volokhovych.</p>
+    <p>Public GitHub projects by Ihor Volokhovych, .NET developer from Kyiv</p>
   </section>
   <section id="repository-carousel" aria-label="Repository previews" aria-roledescription="carousel">
     <div class="carousel-viewport">
@@ -34,10 +38,10 @@
           <span class="tag" id="feature-language"></span>
           <div class="feature-heading">
             <span class="feature-icon" id="feature-icon" aria-hidden="true"></span>
-            <h2 id="feature-title"></h2>
+            <h2 id="feature-title" translate="no"></h2>
           </div>
           <p id="feature-description"></p>
-          <a class="button primary" id="feature-open" aria-disabled="true">View project <span aria-hidden="true">→</span></a>
+          <a class="button primary" id="feature-open" aria-disabled="true">View project <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
         </div>
         <div class="hero-art">
           <div id="hero-art" class="art-panel" aria-hidden="true"></div>
@@ -47,37 +51,37 @@
     </div>
     <div class="carousel-toolbar">
       <div class="carousel-nav">
-        <button class="carousel-step" id="carousel-prev" type="button" aria-label="Previous repository">←</button>
+        <button class="carousel-step" id="carousel-prev" type="button" aria-label="Previous repository" title="Previous (←)"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg></button>
         <span class="carousel-position" id="carousel-position" aria-hidden="true"></span>
-        <button class="carousel-step" id="carousel-next" type="button" aria-label="Next repository">→</button>
-        <button class="carousel-step carousel-toggle" id="carousel-toggle" type="button" aria-label="Pause carousel">Pause</button>
+        <button class="carousel-step" id="carousel-next" type="button" aria-label="Next repository" title="Next (→)"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></button>
+        <button class="carousel-step carousel-toggle" id="carousel-toggle" type="button" aria-label="Pause carousel" title="Pause" data-playing="true"><svg class="icon icon-pause" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h4v16h-4z"/><path d="M6 4h4v16H6z"/></svg><svg class="icon icon-play" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3 20 12 6 21Z"/></svg></button>
         <span class="visually-hidden" id="carousel-announcement" role="status"></span>
       </div>
       <div class="carousel-extras">
-        <select class="carousel-jump" id="carousel-jump" aria-label="Jump to repository"></select>
+        <select class="carousel-jump" id="carousel-jump" aria-label="Jump to repository" translate="no"></select>
         <button class="example-link" id="open-demo" type="button">Voronoi demo</button>
       </div>
     </div>
   </section>
-  <section class="catalog" aria-labelledby="catalog-title">
+  <section class="catalog" id="catalog" aria-labelledby="catalog-title">
     <div class="catalog-bar">
-      <div class="catalog-title"><h2 id="catalog-title">Repositories</h2><span class="count" id="count"></span></div>
-      <div class="controls">
-        <label class="search"><input id="search" type="search" placeholder="Find a repository" aria-label="Find a repository" autocomplete="off"></label>
-        <select id="sort" aria-label="Sort repositories"><option value="recent">Last pushed</option><option value="name">Name A–Z</option></select>
-        <button id="refresh" title="Refresh from GitHub" aria-label="Refresh from GitHub">↻</button>
+      <div class="catalog-title"><h2 id="catalog-title">Repositories</h2><span class="count" id="count" aria-live="polite"></span></div>
+      <div class="controls" role="search">
+        <label class="search"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0"/><path d="m21 21-4.3-4.3"/></svg><input id="search" name="q" type="search" placeholder="Search repositories…" aria-label="Search repositories by name, language or topic" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
+        <select id="sort" name="sort" aria-label="Sort repositories"><option value="recent">Last pushed</option><option value="name">Name A–Z</option></select>
+        <button id="refresh" type="button" title="Refresh from GitHub" aria-label="Refresh from GitHub"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
       </div>
     </div>
     <div class="grid" id="grid"></div>
-    <div class="catalog-status"><span id="catalog-status" role="status" aria-live="polite"></span><span>Dates reflect the last push</span></div>
+    <div class="catalog-status"><span id="catalog-status" role="status" aria-live="polite"></span><span>Dates show the last push</span></div>
   </section>
 </main>
-<footer><div class="wrap"><span>Repository Index</span><span>Public GitHub data · published with GitHub Pages</span></div></footer>
+<footer><div class="wrap"><span>Repository index</span><span>Public GitHub data · published with GitHub Pages</span></div></footer>
 <dialog id="detail" aria-labelledby="detail-title"><!-- Voronoi example; repositories open repo.html -->
   <div class="detail-head">
     <p class="detail-kicker" id="detail-kicker"></p>
     <h2 id="detail-title"></h2>
-    <form method="dialog"><button class="close" aria-label="Close details" autofocus>×</button></form>
+    <form method="dialog"><button class="close" aria-label="Close" title="Close (Esc)" autofocus><svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></form>
   </div>
   <div class="detail-body" id="detail-body"></div>
 </dialog>

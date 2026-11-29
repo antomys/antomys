@@ -168,7 +168,9 @@ export function renderMarkdown(target, text, context) {
       }
       if (character === '\x60' && (match = rest.match(/^(\x60+)([\s\S]*?[^\x60])\1(?!\x60)/))) {
         flush();
-        parent.append(make('code', '', match[2].replace(/\n/g, ' ').replace(/^ (.*) $/, '$1')));
+        const code = make('code', '', match[2].replace(/\n/g, ' ').replace(/^ (.*) $/, '$1'));
+        code.translate = false;
+        parent.append(code);
         index += match[0].length; continue;
       }
       if ((character === '!' && value[index + 1] === '[') || character === '[') {
@@ -307,6 +309,7 @@ export function renderMarkdown(target, text, context) {
         if (/^[\w#+.-]{1,30}$/.test(match[2] || '')) element.dataset.language = match[2];
         pre.append(element);
         pre.tabIndex = 0;
+        pre.translate = false;
         parent.append(pre);
         continue;
       }

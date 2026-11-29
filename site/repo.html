@@ -6,8 +6,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://raw.githubusercontent.com https://github.com https://user-images.githubusercontent.com https://private-user-images.githubusercontent.com https://avatars.githubusercontent.com https://camo.githubusercontent.com https://objects.githubusercontent.com; connect-src 'self' https://api.github.com; frame-src 'self' https://antomys.github.io; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Public repository details from antomys’s repository index.">
+<meta name="theme-color" content="#f9faf6">
+<meta name="color-scheme" content="light">
 <title>Repository · antomys repositories</title>
 <link rel="icon" href="assets/icons/repo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://api.github.com" crossorigin>
+<link rel="preconnect" href="https://raw.githubusercontent.com">
 <link rel="modulepreload" href="js/core.js">
 <link rel="modulepreload" href="js/github-data.js">
 <link rel="modulepreload" href="js/markdown.js">
@@ -19,25 +23,25 @@
 <a class="skip-link" href="#repo-main">Skip to content</a>
 <header class="header">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="Repository Index home"><span class="logo" aria-hidden="true">[ ]</span> antomys / index</a>
-    <a class="profile" href="https://github.com/antomys" target="_blank" rel="noopener noreferrer">GitHub profile <span class="external" aria-hidden="true"></span></a>
+    <a class="brand" href="./"><span class="logo" aria-hidden="true">[ ]</span> <span translate="no">antomys</span> / index</a>
+    <a class="profile" href="https://github.com/antomys" target="_blank" rel="noopener noreferrer">GitHub profile <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
   </div>
 </header>
 <main class="wrap repo-main" id="repo-main" tabindex="-1">
   <nav class="crumbs" aria-label="Breadcrumb">
-    <a id="back-link" class="back-link" href="./"><span aria-hidden="true">←</span> All repositories</a>
+    <a id="back-link" class="back-link" href="./"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg> All repositories</a>
     <span class="crumb-sep" aria-hidden="true">/</span>
-    <span id="crumb-name" class="crumb-name" aria-current="page"></span>
+    <span id="crumb-name" class="crumb-name" aria-current="page" translate="no"></span>
   </nav>
 
   <div id="repo-content">
     <section class="repo-hero" id="repo-hero" aria-labelledby="repo-title">
       <div class="repo-hero-art" id="repo-art" aria-hidden="true"></div>
       <div class="repo-hero-copy">
-        <span class="tag" id="repo-language">Loading</span>
+        <span class="tag" id="repo-language">Loading…</span>
         <div class="repo-heading">
           <span class="feature-icon repo-hero-icon" id="repo-icon" aria-hidden="true"></span>
-          <h1 id="repo-title"></h1>
+          <h1 id="repo-title" translate="no"></h1>
         </div>
         <p class="repo-description" id="repo-description">Loading repository details…</p>
         <div class="repo-flags" id="repo-flags"></div>
@@ -48,7 +52,7 @@
 
     <div class="sync-bar">
       <span id="sync-status" class="sync-status" role="status" aria-live="polite">Loading…</span>
-      <button class="button secondary" id="repo-refresh" type="button">Refresh <span aria-hidden="true">↻</span></button>
+      <button class="button secondary" id="repo-refresh" type="button"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> Refresh</button>
     </div>
 
     <nav class="page-nav" aria-label="On this page">
@@ -62,7 +66,7 @@
           <div class="panel-body"><p class="panel-empty">Loading…</p></div>
         </section>
         <section class="panel" id="readme" aria-labelledby="readme-title">
-          <div class="panel-head"><h2 id="readme-title">README</h2><a class="panel-link" id="readme-source" href="#" target="_blank" rel="noopener noreferrer" hidden>View on GitHub <span class="external" aria-hidden="true"></span></a></div>
+          <div class="panel-head"><h2 id="readme-title">README</h2><a class="panel-link" id="readme-source" href="#" target="_blank" rel="noopener noreferrer" hidden>View on GitHub <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></div>
           <div class="panel-body"><p class="panel-empty">Loading README…</p></div>
         </section>
       </div>
@@ -95,13 +99,13 @@
     <h1 id="missing-title" tabindex="-1">Repository not found</h1>
     <p id="missing-message"></p>
     <p class="panel-label" id="missing-suggest-label" hidden>Did you mean</p>
-    <ul class="missing-suggestions" id="missing-suggestions" hidden></ul>
+    <ul class="missing-suggestions" id="missing-suggestions" hidden translate="no"></ul>
     <div class="actions">
-      <a class="action primary" id="missing-back" href="./">← Back to all repositories</a>
+      <a class="action primary" id="missing-back" href="./"><svg class="icon icon-arrow-left" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg> All repositories</a>
       <button class="button secondary" id="missing-retry" type="button" hidden>Try again</button>
     </div>
   </section>
 </main>
-<footer><div class="wrap"><span>Repository Index</span><span>Public GitHub data · published with GitHub Pages</span></div></footer>
+<footer><div class="wrap"><span>Repository index</span><span>Public GitHub data · published with GitHub Pages</span></div></footer>
 </body>
 </html>

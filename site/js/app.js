@@ -4,7 +4,7 @@
 // list is revalidated live against the GitHub API (ETag; 304s are free) and replaces the
 // snapshot. Tiles and the carousel open the dedicated, shareable page repo.html?name=<repo>.
 import { owner, byId, make, own, repoPageUrl, applyRepoPalette, dateLabel, exactDate, toDate, loadManifest, artworkFor, repoArt,
-  gh, readStore, writeStore, describeError, describeSource } from './core.js';
+  gh, readStore, writeStore, describeError, describeSource, icon, breakable, integer } from './core.js';
 import { isPublicRepo, pickListRepo } from './github-data.js';
 
 const grid = byId('grid');
@@ -95,6 +95,30 @@ function restoreIndexState() {
   if (state.sort === 'name' || state.sort === 'recent') sort.value = state.sort;
   return state;
 }
+// Search and sort are also reflected in the URL (?q=…&sort=name) so a filtered view can be shared.
+function readUrlState() {
+  const params = new URLSearchParams(location.search);
+  if (params.has('q')) query.value = params.get('q').slice(0, 100);
+  const order = params.get('sort');
+  if (order === 'name' || order === 'recent') sort.value = order;
+}
+function writeUrlState() {
+  const params = new URLSearchParams(location.search);
+  const term = query.value.trim();
+  if (term) params.set('q', term); else params.delete('q');
+  if (sort.value === 'name') params.set('sort', 'name'); else params.delete('sort');
+  const search = params.toString();
+  const url = location.pathname + (search ? '?' + search : '') + location.hash;
+  if (url !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', url);
+}
+function screenshotImage(art, className) {
+  const image = make('img', className);
+  image.src = art.ui;
+  image.alt = '';
+  if (art.width && art.height) { image.width = art.width; image.height = art.height; }
+  image.decoding = 'async';
+  return image;
+}
 function applyReturnFocus(state) {
   if (!state) return;
   const tile = state.name ? grid.querySelector('[data-repo="' + CSS.escape(state.name) + '"]') : null;
@@ -106,28 +130,26 @@ function drawCatalog() {
   const term = query.value.trim().toLowerCase();
   const visible = repositories.filter(repo => [repo.name,repo.description,repo.language,...(repo.topics || [])].some(value => value && value.toLowerCase().includes(term)));
   visible.sort(sort.value === 'name' ? (a,b) => a.name.localeCompare(b.name) : compareByPush);
-  byId('count').textContent = term ? visible.length + ' / ' + repositories.length : repositories.length;
+  byId('count').textContent = term ? integer.format(visible.length) + ' of ' + integer.format(repositories.length) : integer.format(repositories.length);
   const focusedName = document.activeElement?.closest?.('.tile')?.dataset.repo;
   grid.replaceChildren();
-  if (!visible.length) grid.append(make('p','empty',repositories.length ? 'No repositories match your search.' : 'No public repositories to show yet.'));
+  if (!visible.length) grid.append(emptyState(query.value.trim()));
   for (const repo of visible) {
     const tile = make('a','tile');
     tile.href = repoPageUrl(repo.name);
     tile.dataset.repo = repo.name;
     applyRepoPalette(tile,repo.language);
-    const screenshot = artworkFor(assets,repo.name)?.ui;
+    const screenshot = artworkFor(assets,repo.name);
     if (screenshot) {
-      const image = make('img','tile-screenshot');
-      image.src = screenshot;
-      image.alt = '';
+      const image = screenshotImage(screenshot,'tile-screenshot');
       image.loading = 'lazy';
       tile.append(image);
     }
     const top = make('span','tile-top');
-    const name = make('span','tile-name',repo.name);
-    const arrow = make('span','tile-arrow');
-    arrow.setAttribute('aria-hidden','true');
-    top.append(name,arrow);
+    const name = make('span','tile-name');
+    name.translate = false;
+    name.append(breakable(repo.name));
+    top.append(name,icon('arrow-right','tile-arrow'));
     const iconRow = make('span','tile-icon-row');
     const emblem = make('span','repo-icon');
     emblem.setAttribute('aria-hidden','true');
@@ -136,7 +158,7 @@ function drawCatalog() {
     const badge = runBadge(repo.name);
     if (badge) iconRow.append(make('span','preview-badge',badge));
     if (repo.archived) iconRow.append(make('span','preview-badge muted','Archived'));
-    const description = make('span','tile-desc',repo.description || 'No description provided.');
+    const description = make('span','tile-desc',repo.description || 'No description');
     const metadata = make('span','tile-bottom');
     metadata.append(make('span','tile-language',repo.language || 'No language listed'));
     const pushed = toDate(repo.pushedAt);
@@ -153,6 +175,19 @@ function drawCatalog() {
     grid.append(tile);
   }
   if (focusedName) grid.querySelector('[data-repo="' + CSS.escape(focusedName) + '"]')?.focus({preventScroll:true});
+}
+function emptyState(term) {
+  const box = make('div','empty');
+  if (!repositories.length) {
+    box.append(make('p','empty-title','No public repositories to show yet'), make('p','','Refresh to check GitHub again.'));
+    return box;
+  }
+  const title = make('p','empty-title','No repositories match “' + term + '”');
+  const clear = make('button','button secondary','Clear search');
+  clear.type = 'button';
+  clear.addEventListener('click',() => { query.value = ''; drawCatalog(); writeUrlState(); query.focus(); });
+  box.append(title, make('p','','Search covers names, descriptions, languages and topics.'), clear);
+  return box;
 }
 function catalogKey(list) {
   return JSON.stringify(list.map(repo => [repo.name,repo.description,repo.language,repo.pushedAt,repo.archived,repo.repositoryUrl,repo.defaultBranch,repo.topics]));
@@ -345,26 +380,43 @@ function paintCarousel() {
   featureIcon.replaceChildren();
   applyRepoPalette(slide,repo?.language);
   if (repo) featureIcon.append(repoArt(assets,repo.name));
-  const preview = repo ? artworkFor(assets,repo.name)?.ui : null;
+  const preview = repo ? artworkFor(assets,repo.name) : null;
   hero.parentElement.classList.toggle('has-ui',Boolean(preview));
   if (!preview) return;
   const product = make('div','product-preview');
-  const image = make('img');
-  image.src = preview;
-  image.alt = '';
+  const image = screenshotImage(preview);
+  if (firstPaint) image.fetchPriority = 'high';
+  firstPaint = false;
   product.append(image);
   hero.append(product);
 }
+// Largest font size (from the CSS base down to 18px) at which the whole name fits the fixed
+// two-line title box without overflowing sideways; only as a last resort may a word break.
+const featureTitle = byId('feature-title');
+function fitTitle() {
+  featureTitle.style.removeProperty('font-size');
+  featureTitle.classList.remove('is-squeezed');
+  const overflows = () => featureTitle.scrollHeight > featureTitle.clientHeight + 1 || featureTitle.scrollWidth > featureTitle.clientWidth + 1;
+  let size = parseFloat(getComputedStyle(featureTitle).fontSize);
+  while (size > 18 && overflows()) {
+    size -= 2;
+    featureTitle.style.fontSize = size + 'px';
+  }
+  if (overflows()) featureTitle.classList.add('is-squeezed');
+}
+let fitFrame;
+window.addEventListener('resize',() => { cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(fitTitle); });
+let firstPaint = true;
 function showSlide(index, announce = true) {
   const total = carouselRepos.length;
   carouselIndex = total ? (index+total)%total : 0;
   const repo = carouselRepos[carouselIndex];
   const name = repo?.name || 'No repositories available';
-  byId('feature-title').textContent = name;
+  featureTitle.replaceChildren(breakable(name));
   byId('feature-language').textContent = repo?.language || 'Public repositories';
-  byId('feature-description').textContent = repo?.description || (repo ? 'No description provided.' : 'Check GitHub again to load public projects.');
+  byId('feature-description').textContent = repo?.description || (repo ? 'No description' : 'Refresh to load public projects from GitHub.');
   byId('feature-meta').textContent = toDate(repo?.pushedAt) ? 'Last pushed ' + dateLabel.format(toDate(repo.pushedAt)) : '';
-  byId('carousel-position').textContent = (total ? carouselIndex+1 : 0) + ' / ' + total;
+  byId('carousel-position').textContent = integer.format(total ? carouselIndex+1 : 0) + ' / ' + integer.format(total);
   if (repo) {
     featureOpen.href = repoPageUrl(repo.name);
     featureOpen.removeAttribute('aria-disabled');
@@ -376,8 +428,9 @@ function showSlide(index, announce = true) {
   previous.disabled = next.disabled = rotation.disabled = total < 2;
   jump.disabled = !total;
   jump.value = repo?.name || '';
-  if (announce) byId('carousel-announcement').textContent = name + ', ' + (carouselIndex+1) + ' of ' + total;
+  if (announce) byId('carousel-announcement').textContent = name + ', ' + integer.format(carouselIndex+1) + ' of ' + integer.format(total);
   paintCarousel();
+  fitTitle();
 }
 function syncCarousel() {
   const selected = carouselRepos[carouselIndex]?.name;
@@ -430,8 +483,9 @@ next.addEventListener('click',() => moveSlide(carouselIndex+1));
 jump.addEventListener('change',() => moveSlide(jump.selectedIndex));
 rotation.addEventListener('click',() => {
   autoplay = !autoplay;
-  rotation.textContent = autoplay ? 'Pause' : 'Play';
+  rotation.dataset.playing = String(autoplay);
   rotation.setAttribute('aria-label',autoplay ? 'Pause carousel' : 'Play carousel');
+  rotation.title = autoplay ? 'Pause' : 'Play';
   scheduleSlide();
 });
 featureOpen.addEventListener('click',() => { if (carouselRepos[carouselIndex]) rememberIndexState(carouselRepos[carouselIndex].name); });
@@ -470,8 +524,8 @@ viewport.addEventListener('touchcancel',() => {
   scheduleSlide();
 },{passive:true});
 
-query.addEventListener('input',drawCatalog);
-sort.addEventListener('change',drawCatalog);
+query.addEventListener('input',() => { drawCatalog(); writeUrlState(); });
+sort.addEventListener('change',() => { drawCatalog(); writeUrlState(); });
 refresh.addEventListener('click',syncCatalog);
 document.addEventListener('visibilitychange',() => {
   scheduleSlide();
@@ -485,6 +539,8 @@ window.setInterval(() => { if (!requestPending && !document.hidden) paintStatus(
 
 async function start() {
   const restored = restoreIndexState();
+  readUrlState();
+  writeUrlState();
   const [snapshot, loadedAssets, loadedRuntimes] = await Promise.all([loadSnapshot(), loadManifest(), loadRuntimes()]);
   assets = loadedAssets;
   runtimes = loadedRuntimes;

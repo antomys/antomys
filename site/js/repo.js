@@ -6,13 +6,14 @@
 // and a clone command.
 import { owner, byId, make, own, safeRelative, externalLink, applyRepoPalette, exactDate, toDate, timeAgo, timeElement,
   loadManifest, artworkFor, repoArt, gh, peek, writeStore, describeError, describeSource, repoNamePattern,
-  HttpError } from './core.js';
+  HttpError, icon, breakable, locale } from './core.js';
 import { httpsUrl, githubUrl, repoUrl, isOwnedPublicRepo, pickRepo, pickLanguages, pickCommits, pickRelease, pickTags, pickTree, pickReadme } from './github-data.js';
 import { renderMarkdown } from './markdown.js';
 
-const number = new Intl.NumberFormat('en-US');
-const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
+const number = new Intl.NumberFormat(locale);
+const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
+const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
+const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 const languageColors = { 'C#': '#35634c', 'Python': '#735d24', 'Jupyter Notebook': '#905537', 'Java': '#426178', 'JavaScript': '#9a7b22', 'Kotlin': '#6a5381', 'F#': '#3b695f', 'TypeScript': '#3d6487', 'HTML': '#a0563a', 'CSS': '#5b4f7a', 'Shell': '#5d7a3a', 'PowerShell': '#2f5470', 'Dockerfile': '#43575e', 'Dafny': '#8a7a2a' };
 const spare = ['#6f8a78', '#8a7a5c', '#5f7486', '#86677a', '#5c7d73', '#7d7559', '#6b6f8c', '#8b6b52'];
 
@@ -33,14 +34,15 @@ function setEmpty(id, message) { sectionBody(id).replaceChildren(make('p', 'pane
 function encodePath(path) { return String(path).split('/').map(encodeURIComponent).join('/'); }
 function formatSize(kb) {
   if (!Number.isFinite(kb)) return 'Unknown';
-  if (kb < 1024) return number.format(kb) + ' KB';
-  return (kb / 1024).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' MB';
+  return kb < 1024 ? number.format(kb) + '\u00a0KB' : decimal.format(kb / 1024) + '\u00a0MB';
 }
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes)) return '';
-  if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1048576) return (bytes / 1024).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' KB';
-  return (bytes / 1048576).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' MB';
+  if (bytes < 1024) return number.format(bytes) + '\u00a0B';
+  return bytes < 1048576 ? decimal.format(bytes / 1024) + '\u00a0KB' : decimal.format(bytes / 1048576) + '\u00a0MB';
+}
+function setName(element, value) {
+  element.replaceChildren(breakable(value));
 }
 async function fetchJson(url) {
   try {
@@ -86,25 +88,28 @@ function renderHero(meta) {
   const hero = byId('repo-hero');
   applyRepoPalette(hero, meta.language);
   applyRepoPalette(document.body, meta.language);
-  byId('repo-title').textContent = meta.name;
+  setName(byId('repo-title'), meta.name);
   byId('crumb-name').textContent = meta.name;
   byId('repo-language').textContent = meta.language || 'No language listed';
-  byId('repo-description').textContent = meta.description || 'No description provided.';
+  byId('repo-description').textContent = meta.description || 'No description';
   const icon = byId('repo-icon');
   icon.replaceChildren(repoArt(assets, meta.name));
-  const screenshot = artworkFor(assets, meta.name)?.ui;
+  const screenshot = artworkFor(assets, meta.name);
   const art = byId('repo-art');
-  art.replaceChildren();
   hero.classList.toggle('has-ui', Boolean(screenshot));
-  if (screenshot) {
+  if (!screenshot) art.replaceChildren();
+  else if (art.querySelector('img')?.getAttribute('src') !== screenshot.ui) {
     const image = make('img');
-    image.src = screenshot;
+    image.src = screenshot.ui;
     image.alt = '';
-    art.append(image);
+    if (screenshot.width && screenshot.height) { image.width = screenshot.width; image.height = screenshot.height; }
+    image.fetchPriority = 'high';
+    image.decoding = 'async';
+    art.replaceChildren(image);
   }
   const flags = byId('repo-flags');
   flags.replaceChildren();
-  flags.append(chip('Public', 'chip strong'));
+  flags.append(chip('Public'));
   if (meta.archived) flags.append(chip('Archived', 'chip warn'));
   if (meta.fork) {
     if (meta.parent?.url) {
@@ -114,11 +119,12 @@ function renderHero(meta) {
       anchor.href = meta.parent.url;
       anchor.target = '_blank';
       anchor.rel = 'noopener noreferrer';
+      anchor.translate = false;
       fork.append(anchor);
       flags.append(fork);
     } else flags.append(chip('Fork'));
   }
-  for (const topic of meta.topics || []) flags.append(chip('#' + topic, 'chip topic'));
+  for (const topic of meta.topics || []) { const tag = chip('#' + topic, 'chip topic'); tag.translate = false; flags.append(tag); }
   renderActions(meta);
   renderStats(meta);
   document.title = meta.name + ' · antomys repositories';
@@ -153,7 +159,7 @@ function renderStats(meta) {
     stat('watchers', count(meta.watchers), exact(meta.watchers)), stat('open issues', count(meta.openIssues), exact(meta.openIssues)));
   const pushed = toDate(meta.pushedAt);
   const pushedItem = make('li');
-  const pushedValue = make('strong', '', pushed ? timeAgo(pushed) : 'unknown');
+  const pushedValue = make('strong', '', pushed ? timeAgo(pushed) : 'Unknown');
   if (pushed) pushedValue.title = exactDate.format(pushed);
   pushedItem.append(make('span', '', 'pushed'), pushedValue);
   stats.append(pushedItem);
@@ -168,9 +174,11 @@ function renderAbout(meta) {
     if (value instanceof Node) dd.append(value); else dd.textContent = value ?? 'Unknown';
     list.append(dt, dd);
   };
-  row('Owner', owner);
+  const ownerName = make('span', '', owner);
+  ownerName.translate = false;
+  row('Owner', ownerName);
   row('Visibility', 'Public');
-  row('Default branch', meta.defaultBranch || 'Unknown');
+  if (meta.defaultBranch) { const branch = make('code', 'sha', meta.defaultBranch); branch.translate = false; row('Default branch', branch); } else row('Default branch', 'Unknown');
   row('License', meta.license ? (meta.license.name || meta.license.spdx) : 'None declared');
   row('Primary language', meta.language || 'None listed');
   row('Size', formatSize(meta.size));
@@ -221,7 +229,7 @@ function renderCommits(list) {
   const ol = make('ol', 'commit-list');
   for (const commit of list) {
     const item = make('li');
-    const message = commit.url ? make('a', 'commit-message', commit.message || '(no message)') : make('span', 'commit-message', commit.message || '(no message)');
+    const message = commit.url ? make('a', 'commit-message', commit.message || 'No commit message') : make('span', 'commit-message', commit.message || 'No commit message');
     if (commit.url) { message.href = commit.url; message.target = '_blank'; message.rel = 'noopener noreferrer'; }
     const meta = make('span', 'commit-meta');
     const who = commit.authorLogin || commit.authorName || 'Unknown author';
@@ -230,7 +238,9 @@ function renderCommits(list) {
       author.href = commit.authorUrl; author.target = '_blank'; author.rel = 'noopener noreferrer';
       meta.append(author);
     } else meta.append(make('span', '', who));
-    meta.append(' · ', timeElement(commit.date, { ago: true }), ' · ', make('code', 'sha', (commit.sha || '').slice(0, 7)));
+    const sha = make('code', 'sha', (commit.sha || '').slice(0, 7));
+    sha.translate = false;
+    meta.append(' · ', timeElement(commit.date, { ago: true }), ' · ', sha);
     item.append(message, meta);
     ol.append(item);
   }
@@ -248,7 +258,7 @@ function renderRelease(release, tags) {
     title.href = release.url || repoUrl(name) + '/releases';
     title.target = '_blank'; title.rel = 'noopener noreferrer';
     const meta = make('p', 'release-meta');
-    if (release.tag) meta.append(make('code', '', release.tag), ' · ');
+    if (release.tag) { const tag = make('code', '', release.tag); tag.translate = false; meta.append(tag, ' · '); }
     meta.append(timeElement(release.publishedAt));
     if (release.prerelease) meta.append(' · ', chip('Pre-release', 'chip warn'));
     card.append(title, meta);
@@ -261,6 +271,7 @@ function renderRelease(release, tags) {
       const item = make('li');
       const anchor = make('a', '', tag.name);
       anchor.href = tag.url; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer';
+      anchor.translate = false;
       item.append(anchor);
       list.append(item);
     }
@@ -273,12 +284,12 @@ function renderTree(items) {
   const list = make('ul', 'file-list');
   for (const item of items) {
     const row = make('li', 'file-' + item.type);
-    const icon = make('span', 'file-icon');
-    icon.setAttribute('aria-hidden', 'true');
+    const glyph = icon(item.type === 'dir' ? 'folder' : item.type === 'submodule' ? 'folder-git' : 'file', 'file-icon');
     const label = item.url ? make('a', 'file-name', item.name + (item.type === 'dir' ? '/' : '')) : make('span', 'file-name', item.name);
+    label.translate = false;
     if (item.url) { label.href = item.url; label.target = '_blank'; label.rel = 'noopener noreferrer'; }
     label.setAttribute('aria-label', (item.type === 'dir' ? 'Folder ' : item.type === 'submodule' ? 'Submodule ' : 'File ') + item.name);
-    row.append(icon, label);
+    row.append(glyph, label);
     if (Number.isFinite(item.size)) row.append(make('span', 'file-size', formatBytes(item.size)));
     list.append(row);
   }
@@ -335,6 +346,7 @@ function cloneBox(repoName) {
   const label = make('span', 'clone-label', 'Clone');
   const code = make('code', 'clone-command', command);
   code.id = 'clone-command';
+  code.translate = false;
   const button = make('button', 'button secondary copy-button', 'Copy');
   button.type = 'button';
   button.setAttribute('aria-label', 'Copy clone command');
@@ -385,7 +397,9 @@ function renderRun() {
     const list = make('ul', 'notebook-list');
     for (const notebook of entry.notebooks) {
       const item = make('li');
-      item.append(make('code', 'notebook-path', notebook.path));
+      const path = make('code', 'notebook-path', notebook.path);
+      path.translate = false;
+      item.append(path);
       const links = make('span', 'notebook-links');
       if (notebook.renderedUrl) links.append(externalLink('View rendered', notebook.renderedUrl, 'action secondary small'));
       if (notebook.colabUrl) links.append(externalLink('Open in Colab', notebook.colabUrl, 'action secondary small'));
@@ -452,6 +466,7 @@ function showMissing(kind, error) {
     const item = make('li');
     const anchor = make('a', '', repo.name);
     anchor.href = 'repo.html?name=' + encodeURIComponent(repo.name);
+    anchor.translate = false;
     item.append(anchor);
     suggestions.append(item);
   }
@@ -495,7 +510,7 @@ async function loadPart(key, path, options, snapshotValue, render, signal) {
   }
 }
 function unavailable(id) {
-  return error => setEmpty(id, 'Unavailable right now (' + describeError(error) + ').');
+  return error => setEmpty(id, 'Unavailable right now: ' + describeError(error) + '. Use Refresh to try again.');
 }
 async function loadReadmeSnapshot() {
   if (readmeSnapshot === undefined) {
@@ -631,7 +646,7 @@ async function start() {
     const url = 'repo.html?name=' + encodeURIComponent(name);
     if (location.search !== '?name=' + encodeURIComponent(name)) history.replaceState(null, '', url);
     byId('crumb-name').textContent = name;
-    byId('repo-title').textContent = name;
+    setName(byId('repo-title'), name);
     document.title = name + ' · antomys repositories';
   }
   await loadAll();

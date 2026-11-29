@@ -16,11 +16,42 @@ export function repoPageUrl(name) { return 'repo.html?name=' + encodeURIComponen
 export function safeRelative(path) {
   return typeof path === 'string' && /^[A-Za-z0-9._\/-]+$/.test(path) && !path.includes('..') && !path.startsWith('/') ? path : null;
 }
+
+// Line icons (lucide geometry), one size and stroke everywhere. Decorative: aria-hidden.
+const svgNS = 'http://www.w3.org/2000/svg';
+const iconPaths = {
+  'arrow-up-right': ['M7 7h10v10', 'M7 17 17 7'],
+  'arrow-right': ['M5 12h14', 'm12 5 7 7-7 7'],
+  'arrow-left': ['M19 12H5', 'm12 19-7-7 7-7'],
+  'file': ['M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z', 'M14 2v4a2 2 0 0 0 2 2h4'],
+  'folder': ['M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'],
+  'folder-git': ['M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5', 'M18 22v-6', 'M15 19l3 3 3-3'],
+  'check': ['M20 6 9 17l-5-5'],
+  'copy': ['M8 8h12v12H8z', 'M4 16V6a2 2 0 0 1 2-2h10']
+};
+export function icon(name, className = '') {
+  const svg = document.createElementNS(svgNS, 'svg');
+  for (const [key, value] of Object.entries({ class: ('icon icon-' + name + ' ' + className).trim(), viewBox: '0 0 24 24', width: '16', height: '16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.75', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' })) svg.setAttribute(key, value);
+  for (const d of iconPaths[name] || []) {
+    const path = document.createElementNS(svgNS, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  return svg;
+}
+// Repository names are long identifiers (Microsoft.Orleans.Course, PM_Project_1_Notes_Manager).
+// Offer line breaks after separators and between camelCase words instead of mid-word.
+export function breakable(name) {
+  const fragment = document.createDocumentFragment();
+  String(name).split(/(?<=[._\-/])|(?<=[a-z0-9])(?=[A-Z][a-z])/).forEach((part, index) => {
+    if (index) fragment.append(document.createElement('wbr'));
+    fragment.append(part);
+  });
+  return fragment;
+}
 export function externalLink(label, url, className = 'action secondary') {
   const anchor = make('a', className, label);
-  const icon = make('span', 'external');
-  icon.setAttribute('aria-hidden', 'true');
-  anchor.append(icon);
+  anchor.append(icon('arrow-up-right'));
   anchor.href = url;
   anchor.target = '_blank';
   anchor.rel = 'noopener noreferrer';
@@ -44,11 +75,19 @@ export function applyRepoPalette(element, language) {
   element.style.setProperty('--mark', accent);
 }
 
-// Dates
-export const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-export const exactDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
-export const clockTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
-const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+// Dates and numbers. The interface is English, so use the reader's English variant
+// (en-GB, en-IN, …) for date order and digit grouping, falling back to en-US.
+export const locale = (() => {
+  try {
+    const preferred = (navigator.languages || [navigator.language]).find(tag => /^en(-|$)/i.test(tag || ''));
+    return preferred ? Intl.getCanonicalLocales(preferred)[0] : 'en-US';
+  } catch { return 'en-US'; }
+})();
+export const dateLabel = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', year: 'numeric' });
+export const exactDate = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+export const clockTime = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
+export const integer = new Intl.NumberFormat(locale);
+const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 export function toDate(value) {
   if (value === null || value === undefined || value === '') return null;
   const date = new Date(value);
@@ -90,7 +129,8 @@ export async function loadManifest() {
       const png = local(entry.iconFallback);
       if (webp && png) assets.icons[name] = { webp, png };
       const ui = local(entry.screenshot?.src);
-      if (ui) assets.artwork[name] = { ui };
+      const size = value => Number.isInteger(value) && value > 0 && value <= 8000 ? value : null;
+      if (ui) assets.artwork[name] = { ui, width: size(entry.screenshot.width), height: size(entry.screenshot.height) };
       if (typeof entry.demoUrl === 'string' && entry.demoUrl.startsWith('https://')) assets.demos[name] = entry.demoUrl;
     }
   } catch {}
