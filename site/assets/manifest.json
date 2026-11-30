@@ -266,6 +266,12 @@
       },
       "demoUrl": null,
       "iconFallback": "repo-icons/FinalProject.png"
+    },
+    "VoronoyDiagram": {
+      "icon": "repo-icons/VoronoyDiagram.webp",
+      "screenshot": null,
+      "demoUrl": null,
+      "iconFallback": "repo-icons/VoronoyDiagram.png"
     }
   },
   "iconSize": {
