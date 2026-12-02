@@ -59,11 +59,17 @@ const term = new Terminal({
   fontSize: 14,
   lineHeight: 1.15,
   scrollback: 5000,
-  theme: {
-    background: '#fbfcf8', foreground: '#202b26', cursor: '#294d3b', cursorAccent: '#fbfcf8',
-    selectionBackground: '#cfe0d3',
-    black: '#202b26', red: '#a63d32', green: '#2f6b45', yellow: '#80620f', blue: '#2f5c8a', magenta: '#7a4a86', cyan: '#2a6f73', white: '#58665e',
-    brightBlack: '#6b776f', brightRed: '#c0503f', brightGreen: '#3d8456', brightYellow: '#946f12', brightBlue: '#3b6fa3', brightMagenta: '#8c5a99', brightCyan: '#2f8287', brightWhite: '#3a4740',
+  // Monochrome page tokens (demo.css); the dark theme follows the reader's system setting.
+  theme: matchMedia('(prefers-color-scheme: dark)').matches ? {
+    background: '#0a0a0a', foreground: '#ededed', cursor: '#8cc9a3', cursorAccent: '#0a0a0a',
+    selectionBackground: '#2f5c46',
+    black: '#3a3a3a', red: '#f08070', green: '#7cc495', yellow: '#e0b45c', blue: '#7fb0e0', magenta: '#c99ad6', cyan: '#6fc4c8', white: '#d4d4d4',
+    brightBlack: '#8f8f8f', brightRed: '#f59a8c', brightGreen: '#9bd6af', brightYellow: '#ebc77e', brightBlue: '#9cc4ea', brightMagenta: '#d8b3e2', brightCyan: '#8fd3d6', brightWhite: '#ffffff',
+  } : {
+    background: '#ffffff', foreground: '#0a0a0a', cursor: '#294d3b', cursorAccent: '#ffffff',
+    selectionBackground: '#d4e4d9',
+    black: '#0a0a0a', red: '#a63d32', green: '#2f6b45', yellow: '#80620f', blue: '#2f5c8a', magenta: '#7a4a86', cyan: '#2a6f73', white: '#525252',
+    brightBlack: '#737373', brightRed: '#c0503f', brightGreen: '#3d8456', brightYellow: '#946f12', brightBlue: '#3b6fa3', brightMagenta: '#8c5a99', brightCyan: '#2f8287', brightWhite: '#404040',
   },
 });
 const fit = new FitAddon();

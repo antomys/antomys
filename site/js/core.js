@@ -71,23 +71,6 @@ export function externalLink(label, url, className = 'action secondary') {
   return anchor;
 }
 
-// Shared language palette (design/tokens.json). Unmapped languages use the neutral pair.
-export const palette = {
-  'Python': ['#f3eedc', '#735d24'],
-  'C#': ['#eaf0e7', '#35634c'],
-  'Jupyter Notebook': ['#f5eae3', '#905537'],
-  'Java': ['#e9eff4', '#426178'],
-  'JavaScript': ['#f3eedc', '#735d24'],
-  'Kotlin': ['#efeaf4', '#6a5381'],
-  'F#': ['#e6f0ed', '#3b695f']
-};
-export const neutral = ['#f0f2ec', '#4d6355'];
-export function applyRepoPalette(element, language) {
-  const [base, accent] = palette[language] || neutral;
-  element.style.setProperty('--tile', base);
-  element.style.setProperty('--mark', accent);
-}
-
 // Dates and numbers. The interface is English, so use the reader's English variant
 // (en-GB, en-IN, …) for date order and digit grouping, falling back to en-US.
 export const locale = (() => {

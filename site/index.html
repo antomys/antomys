@@ -6,8 +6,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Browse public repositories by antomys and the User-Avatar-BackEnd organization in a project carousel and searchable tile grid.">
-<meta name="theme-color" content="#f9faf6">
-<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <title>Repository index · antomys</title>
 <link rel="icon" href="assets/icons/repo.svg" type="image/svg+xml">
 <link rel="preload" href="data/repositories.json" as="fetch" crossorigin="anonymous">
@@ -35,7 +36,7 @@
     <div class="carousel-viewport">
       <div class="hero" id="carousel-slide" role="group" aria-roledescription="slide" aria-labelledby="feature-title">
         <div class="hero-copy">
-          <span class="tag" id="feature-language"></span>
+          <span class="tag"><span id="feature-language"></span><span class="preview-badge runs" id="feature-run" hidden></span></span>
           <div class="feature-heading">
             <span class="feature-icon" id="feature-icon" aria-hidden="true"></span>
             <h2 id="feature-title" translate="no"></h2>
