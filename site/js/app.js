@@ -5,7 +5,7 @@
 // snapshot. Repositories come from every account in OWNERS (github-data.js): antomys's own
 // and the public repositories of the User-Avatar-BackEnd organization. Tiles and the carousel
 // open the dedicated, shareable page repo.html?repo=<owner>/<name>.
-import { byId, make, own, repoPageUrl, applyRepoPalette, dateLabel, exactDate, toDate, loadManifest, artworkFor, repoArt,
+import { byId, make, own, repoPageUrl, dateLabel, exactDate, toDate, loadManifest, artworkFor, repoArt,
   gh, readStore, writeStore, describeError, describeSource, icon, repoTitle, repoKey, integer } from './core.js';
 import { OWNER, OWNERS, knownOwner, listPath, isOwnedPublicRepo, isPublicRepo, pickListRepo } from './github-data.js';
 
@@ -138,7 +138,6 @@ function drawCatalog() {
     const key = keyOf(repo);
     tile.href = repoPageUrl(repo.name,repo.owner);
     tile.dataset.repo = key;
-    applyRepoPalette(tile,repo.language);
     const screenshot = artworkFor(assets,key);
     if (screenshot) {
       const image = screenshotImage(screenshot,'tile-screenshot');
@@ -156,7 +155,7 @@ function drawCatalog() {
     emblem.append(repoArt(assets,key,'',true));
     iconRow.append(emblem);
     const badge = runBadge(key);
-    if (badge) iconRow.append(make('span','preview-badge',badge));
+    if (badge) iconRow.append(make('span',badge === 'Notebooks' ? 'preview-badge' : 'preview-badge runs',badge));
     if (repo.archived) iconRow.append(make('span','preview-badge muted','Archived'));
     const description = make('span','tile-desc',repo.description || 'No description');
     const metadata = make('span','tile-bottom');
@@ -269,7 +268,6 @@ function paintCarousel() {
   const repo = carouselRepos[carouselIndex];
   hero.replaceChildren();
   featureIcon.replaceChildren();
-  applyRepoPalette(slide,repo?.language);
   if (repo) featureIcon.append(repoArt(assets,keyOf(repo)));
   const preview = repo ? artworkFor(assets,keyOf(repo)) : null;
   hero.parentElement.classList.toggle('has-ui',Boolean(preview));
@@ -305,6 +303,10 @@ function showSlide(index, announce = true) {
   const name = repo?.name || 'No repositories available';
   featureTitle.replaceChildren(repo ? repoTitle(repo.name,repo.owner) : name);
   byId('feature-language').textContent = repo?.language || 'Public repositories';
+  const runnable = repo ? runBadge(keyOf(repo)) : '';
+  const runTag = byId('feature-run');
+  runTag.textContent = runnable && runnable !== 'Notebooks' ? runnable : '';
+  runTag.hidden = !runTag.textContent;
   byId('feature-description').textContent = repo?.description || (repo ? 'No description' : 'Refresh to load public projects from GitHub.');
   byId('feature-meta').textContent = toDate(repo?.pushedAt) ? 'Last pushed ' + dateLabel.format(toDate(repo.pushedAt)) : '';
   byId('carousel-position').textContent = integer.format(total ? carouselIndex+1 : 0) + ' / ' + integer.format(total);

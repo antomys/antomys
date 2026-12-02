@@ -5,7 +5,7 @@
 // snapshot in data/details.json + data/readmes.json. The "Run / interact" section follows
 // data/runtimes.json (owned by the runtime build); without an entry it offers Codespaces
 // and a clone command.
-import { byId, make, own, safeRelative, externalLink, applyRepoPalette, exactDate, toDate, timeAgo, timeElement,
+import { byId, make, own, safeRelative, externalLink, exactDate, toDate, timeAgo, timeElement,
   loadManifest, artworkFor, repoArt, gh, peek, writeStore, describeError, describeSource, repoNamePattern,
   HttpError, icon, repoTitle, locale } from './core.js';
 import { OWNER, OWNERS, knownOwner, repoKey, httpsUrl, githubUrl, repoUrl, isOwnedPublicRepo, pickRepo, pickLanguages, pickCommits, pickRelease, pickTags, pickTree, pickReadme } from './github-data.js';
@@ -115,8 +115,6 @@ function paintSync() {
 function chip(text, className = 'chip') { return make('span', className, text); }
 function renderHero(meta) {
   const hero = byId('repo-hero');
-  applyRepoPalette(hero, meta.language);
-  applyRepoPalette(document.body, meta.language);
   setName(byId('repo-title'), meta.name);
   byId('crumb-name').textContent = key();
   byId('repo-language').textContent = meta.language || 'No language listed';
